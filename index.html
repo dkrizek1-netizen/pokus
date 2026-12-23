@@ -6,20 +6,27 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Klidný svět">
-  <title>Klidný svět pro Jáchyma</title>
+  <title>Klidný svět pro Jáchyma (v2)</title>
   <style>
     :root {
-      --sky: #F5EFE4;
-      --sage: #93AA8E;
-      --sage-dark: #7C9478;
-      --blue-gray: #C6D8DC;
-      --terracotta: #C88263;
-      --ochre: #E2B86B;
-      --wood: #8E6E53;
-      --brown: #423B34;
-      --cream-card: rgba(248, 243, 234, 0.94);
-      --hud-bg: rgba(245, 239, 228, 0.86);
-      --hud-border: rgba(66, 59, 52, 0.12);
+      --sky: #f6f1e7;
+      --sky-top: #ece4d5;
+      --meadow-light: #9fb592;
+      --meadow-dark: #849f77;
+      --terracotta: #c97b63;
+      --terracotta-dark: #a9614b;
+      --wood: #8d6e53;
+      --wood-dark: #6d523c;
+      --cloud: #edf1ee;
+      --ochre: #e2b86b;
+      --pond: #bed1d4;
+      --pond-deep: #9cb6ba;
+      --ink: #3f3831;
+      --ink-soft: rgba(63, 56, 49, 0.72);
+      --card: rgba(250, 246, 238, 0.96);
+      --hud-bg: rgba(246, 241, 231, 0.88);
+      --border: rgba(63, 56, 49, 0.14);
+      --shadow: 0 12px 34px rgba(63, 56, 49, 0.12);
     }
 
     * {
@@ -33,194 +40,201 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100%;
+      height: 100dvh;
       overflow: hidden;
-      background-color: var(--sky);
-      color: var(--brown);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", Roboto, sans-serif;
+      background: var(--sky);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, 'Nunito', 'Segoe UI', Roboto, sans-serif;
       touch-action: manipulation;
     }
 
-    /* Hlavní plátno přes celou obrazovku */
+    /* Plátno pro Pampelišku a Traktor */
     #sceneCanvas {
       position: fixed;
       inset: 0;
       width: 100%;
-      height: 100%;
+      height: 100dvh;
       display: block;
       z-index: 1;
     }
 
-    /* Jemná textura ručního papíru přes celou scénu (bez výkonového dopadu) */
+    /* Vektorová vrstva pro Vykukovací louku (SVG ilustrace + reálné fotky) */
+    #meadowSvgWrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      z-index: 2;
+      display: none;
+      overflow: hidden;
+    }
+
+    #meadowSvgWrap.active {
+      display: block;
+    }
+
+    #meadowSvgWrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Jemná textura ručního papíru přes celý obraz */
     .paper-grain {
       position: fixed;
       inset: 0;
-      z-index: 2;
+      z-index: 3;
       pointer-events: none;
-      opacity: 0.055;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
 
-    /* Úvodní obrazovka pro odemknutí iOS Safari AudioContextu a mikrofonu */
-    #startOverlay {
+    /* Karta vykukujícího zvířátka (ilustrace nebo fotka v dřevěném rámečku + popisek) */
+    #animalPopup {
       position: fixed;
-      inset: 0;
-      z-index: 50;
+      z-index: 8;
+      pointer-events: none;
+      transform: translate(-50%, 12px) scale(0.92);
+      opacity: 0;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #animalPopup.visible {
+      opacity: 1;
+      transform: translate(-50%, -18px) scale(1);
+    }
+
+    .animal-frame {
+      width: clamp(148px, 23vw, 240px);
+      height: clamp(148px, 23vw, 240px);
+      border-radius: 30px;
+      background: #fbf7ef;
+      border: 6px solid var(--wood);
+      box-shadow: 0 18px 40px rgba(63, 56, 49, 0.22), inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
-      background: rgba(245, 239, 228, 0.88);
+      animation: gentleBreathe 3.4s ease-in-out infinite;
+    }
+
+    @keyframes gentleBreathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.028); }
+    }
+
+    .animal-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .animal-frame svg {
+      width: 88%;
+      height: 88%;
+      display: block;
+    }
+
+    .animal-caption {
+      background: rgba(250, 246, 238, 0.94);
+      border: 1.5px solid rgba(141, 110, 83, 0.35);
+      color: var(--ink);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: clamp(15px, 2.2vw, 20px);
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      box-shadow: 0 6px 16px rgba(63, 56, 49, 0.14);
+      white-space: nowrap;
+    }
+
+    /* Nenápadný indikátor větru v rohu (skrytý spolu s HUDem nebo diskrétní) */
+    #windBadge {
+      position: fixed;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: max(14px, env(safe-area-inset-left));
+      z-index: 10;
+      background: rgba(246, 241, 231, 0.72);
+      border: 1px solid rgba(63, 56, 49, 0.1);
+      color: var(--ink-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    #windBadge.show {
+      opacity: 1;
+    }
+
+    /* Nenápadné ozubené kolečko v pravém horním rohu pro zobrazení lišty */
+    #gearBtn {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      z-index: 30;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(63, 56, 49, 0.16);
+      background: rgba(246, 241, 231, 0.65);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      cursor: pointer;
+      opacity: 0.42;
+      transition: opacity 0.35s ease, transform 0.2s ease, background-color 0.2s ease;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      transition: opacity 0.6s ease, visibility 0.6s ease;
     }
 
-    #startOverlay.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .start-card {
-      background: var(--cream-card);
-      border: 1.5px solid rgba(142, 110, 83, 0.22);
-      border-radius: 28px;
-      padding: 28px 34px;
-      max-width: 460px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 18px 45px rgba(66, 59, 52, 0.1);
-    }
-
-    .start-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(147, 170, 142, 0.2);
-      color: var(--brown);
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 12px;
-    }
-
-    .start-card h1 {
-      margin: 0 0 10px 0;
-      font-size: 26px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--brown);
-    }
-
-    .start-card p {
-      margin: 0 0 22px 0;
-      font-size: 15px;
-      line-height: 1.5;
-      color: rgba(66, 59, 52, 0.78);
-    }
-
-    .btn-primary {
-      width: 100%;
-      padding: 15px 22px;
-      border: none;
-      border-radius: 18px;
-      background: var(--sage-dark);
-      color: #FAF7F2;
-      font-size: 17px;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 8px 20px rgba(124, 148, 120, 0.32);
-      transition: transform 0.15s ease, background-color 0.2s ease;
-      font-family: inherit;
-    }
-
-    .btn-primary:active {
-      transform: scale(0.98);
-      background: #6c8468;
-    }
-
-    .btn-link {
-      display: inline-block;
-      margin-top: 14px;
-      padding: 8px 14px;
-      background: none;
-      border: none;
-      color: var(--wood);
-      font-size: 14px;
-      font-weight: 500;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      cursor: pointer;
-      font-family: inherit;
-    }
-
-    /* Neviditelná dotyková zóna nahoře pro vyvolání HUDu */
-    #hudRevealZone {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 54px;
-      z-index: 15;
-    }
-
-    /* Nenápadná tečka v pravém horním rohu, když je HUD schovaný */
-    #hudDot {
-      position: fixed;
-      top: max(12px, env(safe-area-inset-top));
-      right: max(14px, env(safe-area-inset-right));
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: rgba(66, 59, 52, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      z-index: 18;
-      cursor: pointer;
-      transition: opacity 0.4s ease, transform 0.2s ease;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    #hudDot.visible {
+    #gearBtn:hover, #gearBtn:active {
       opacity: 1;
-      pointer-events: auto;
+      background: var(--hud-bg);
     }
 
-    /* Rodičovská horní lišta (Auto-hide HUD) */
+    #gearBtn.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Auto-hide horní rodičovská lišta */
     #parentHud {
       position: fixed;
       top: max(10px, env(safe-area-inset-top));
       left: max(12px, env(safe-area-inset-left));
       right: max(12px, env(safe-area-inset-right));
-      z-index: 25;
+      z-index: 28;
       background: var(--hud-bg);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--hud-border);
+      border: 1px solid var(--border);
       border-radius: 20px;
       padding: 8px 12px;
-      box-shadow: 0 8px 26px rgba(66, 59, 52, 0.08);
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      transition: opacity 0.45s ease, transform 0.45s ease, visibility 0.45s ease;
-    }
-
-    #parentHud.hud-hidden {
-      opacity: 0;
-      transform: translateY(-16px);
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .hud-row {
+      box-shadow: var(--shadow);
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 8px;
+      transition: opacity 0.45s ease, transform 0.45s ease, visibility 0.45s ease;
+    }
+
+    #parentHud.hud-hidden {
+      opacity: 0;
+      transform: translateY(-14px);
+      visibility: hidden;
+      pointer-events: none;
     }
 
     .hud-group {
@@ -231,109 +245,79 @@
     }
 
     .pill-btn {
-      border: 1px solid rgba(66, 59, 52, 0.14);
-      background: rgba(255, 255, 255, 0.55);
-      color: var(--brown);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.68);
+      color: var(--ink);
       border-radius: 12px;
-      padding: 6px 11px;
+      padding: 7px 11px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      transition: background-color 0.2s ease, border-color 0.2s ease;
       font-family: inherit;
+      transition: background-color 0.2s ease, transform 0.12s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.96);
     }
 
     .pill-btn.active {
-      background: var(--sage-dark);
-      color: #FAF7F2;
-      border-color: var(--sage-dark);
+      background: var(--meadow-dark);
+      color: #faf7f2;
+      border-color: var(--meadow-dark);
     }
 
-    .pill-btn.mic-on {
-      background: rgba(147, 170, 142, 0.26);
-      border-color: var(--sage-dark);
+    .pill-btn.studio-btn {
+      background: var(--wood);
+      color: #faf7f2;
+      border-color: var(--wood);
     }
 
-    .pill-btn.mic-off {
-      background: rgba(200, 130, 99, 0.16);
-      border-color: rgba(200, 130, 99, 0.45);
+    .pill-btn.muted {
+      background: rgba(201, 123, 99, 0.18);
+      border-color: rgba(201, 123, 99, 0.5);
+      color: var(--ink);
     }
 
-    /* Ukazatel hlasitosti s čárkou prahu */
-    .meter-wrap {
-      position: relative;
-      width: 68px;
-      height: 10px;
-      background: rgba(66, 59, 52, 0.12);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .meter-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--sage-dark);
-      border-radius: 999px;
-      transition: width 0.06s linear;
-    }
-
-    .meter-threshold {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 2px;
-      background: var(--terracotta);
-      left: 35%;
-    }
-
-    .slider-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+    .detect-chip {
       font-size: 12px;
-      font-weight: 600;
-      color: rgba(66, 59, 52, 0.8);
-    }
-
-    input[type="range"] {
-      width: 78px;
-      accent-color: var(--sage-dark);
-      cursor: pointer;
-    }
-
-    .status-chip {
-      font-size: 12px;
-      font-weight: 500;
-      padding: 4px 10px;
-      border-radius: 10px;
-      background: rgba(66, 59, 52, 0.06);
-      color: rgba(66, 59, 52, 0.8);
-      max-width: 260px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(63, 56, 49, 0.08);
+      color: var(--ink-soft);
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
-    .status-chip.echo-pause {
-      background: rgba(226, 184, 107, 0.35);
-      color: var(--brown);
-      font-weight: 600;
+    .detect-chip.wind {
+      background: rgba(159, 181, 146, 0.35);
+      color: #2f4226;
     }
 
-    /* Spodní rodičovská nápověda pro Scénu 2 (8 zvířátek) */
-    #animalHelperBar {
+    .detect-chip.voice {
+      background: rgba(226, 184, 107, 0.42);
+      color: #543e16;
+    }
+
+    .detect-chip.echo {
+      background: rgba(201, 123, 99, 0.28);
+      color: #5c2e20;
+    }
+
+    /* Spodní diskrétní řada 8 tlačítek zvířátek (jen ve Scéně 2 + auto-hide) */
+    #animalQuickBar {
       position: fixed;
       bottom: max(12px, env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
-      z-index: 25;
+      z-index: 28;
       background: var(--hud-bg);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--hud-border);
+      border: 1px solid var(--border);
       border-radius: 20px;
       padding: 6px 10px;
       display: flex;
@@ -341,245 +325,1047 @@
       gap: 6px;
       max-width: calc(100vw - 24px);
       overflow-x: auto;
-      box-shadow: 0 8px 26px rgba(66, 59, 52, 0.08);
+      box-shadow: var(--shadow);
       transition: opacity 0.45s ease, transform 0.45s ease, visibility 0.45s ease;
     }
 
-    #animalHelperBar.hud-hidden,
-    #animalHelperBar.scene-hidden {
+    #animalQuickBar.hud-hidden,
+    #animalQuickBar.scene-hidden {
       opacity: 0;
       transform: translate(-50%, 16px);
       visibility: hidden;
       pointer-events: none;
     }
 
-    .helper-animal-btn {
-      border: 1px solid rgba(66, 59, 52, 0.12);
-      background: rgba(255, 255, 255, 0.65);
-      color: var(--brown);
+    .quick-animal-btn {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--ink);
       border-radius: 12px;
       padding: 6px 10px;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
       font-family: inherit;
-      transition: transform 0.12s ease, background-color 0.2s ease;
     }
 
-    .helper-animal-btn:active {
+    .quick-animal-btn:active {
+      background: rgba(159, 181, 146, 0.35);
       transform: scale(0.95);
-      background: rgba(147, 170, 142, 0.3);
     }
 
-    /* Jemná informační bublina bez alert() */
-    #toastMsg {
+    /* Úvodní obrazovka */
+    #startOverlay {
       position: fixed;
-      bottom: max(70px, calc(env(safe-area-inset-bottom) + 60px));
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      background: rgba(246, 241, 231, 0.9);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+
+    #startOverlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .start-card {
+      background: var(--card);
+      border: 1.5px solid rgba(141, 110, 83, 0.25);
+      border-radius: 30px;
+      padding: 28px 30px 24px;
+      max-width: 470px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 22px 50px rgba(63, 56, 49, 0.14);
+    }
+
+    .start-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(159, 181, 146, 0.26);
+      color: var(--ink);
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .start-card h1 {
+      margin: 0 0 8px 0;
+      font-size: 27px;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .start-tip {
+      margin: 14px 0 0 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      background: rgba(159, 181, 146, 0.14);
+      padding: 9px 12px;
+      border-radius: 14px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 15px 20px;
+      border: none;
+      border-radius: 18px;
+      background: var(--meadow-dark);
+      color: #faf7f2;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(132, 159, 119, 0.34);
+      font-family: inherit;
+      margin-top: 14px;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+      background: #738d66;
+    }
+
+    .btn-link {
+      margin-top: 12px;
+      background: none;
+      border: none;
+      color: var(--wood);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      font-family: inherit;
+      padding: 6px 10px;
+    }
+
+    /* Rodičovský modál: STUDIO */
+    #studioModal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(63, 56, 49, 0.36);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+
+    #studioModal.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .studio-panel {
+      background: #faf6ee;
+      border: 1.5px solid rgba(141, 110, 83, 0.28);
+      border-radius: 26px;
+      width: min(860px, 100%);
+      max-height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(63, 56, 49, 0.24);
+    }
+
+    .studio-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(246, 241, 231, 0.9);
+    }
+
+    .studio-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.65);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .tab-btn.active {
+      background: var(--wood);
+      color: #faf7f2;
+      border-color: var(--wood);
+    }
+
+    .close-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .studio-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    .meters-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .meters-grid { grid-template-columns: 1fr; }
+    }
+
+    .diag-box {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .diag-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .bar-track {
+      position: relative;
+      height: 18px;
+      border-radius: 999px;
+      background: rgba(63, 56, 49, 0.1);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.06s linear;
+    }
+
+    .bar-fill.wind { background: linear-gradient(90deg, #9fb592, #6f9160); }
+    .bar-fill.voice { background: linear-gradient(90deg, #e2b86b, #c97b63); }
+
+    .bar-thresh {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--ink);
+      border-radius: 2px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--meadow-dark);
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .toggle-card {
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .raw-status {
+      font-size: 12px;
+      color: var(--ink-soft);
+      background: rgba(159, 181, 146, 0.16);
+      padding: 8px 12px;
+      border-radius: 12px;
+      line-height: 1.5;
+    }
+
+    /* Mřížka zvířátek ve Studiu */
+    .animal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+    }
+
+    .animal-card {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .animal-card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .animal-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--sky);
+      border: 2px solid rgba(141, 110, 83, 0.35);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .animal-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .animal-thumb svg {
+      width: 86%;
+      height: 86%;
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-top: 3px;
+    }
+
+    .src-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(63, 56, 49, 0.08);
+      color: var(--ink-soft);
+    }
+
+    .src-badge.ok {
+      background: rgba(159, 181, 146, 0.32);
+      color: #2f4226;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .mini-btn.rec {
+      background: rgba(201, 123, 99, 0.16);
+      border-color: rgba(201, 123, 99, 0.5);
+    }
+
+    .mini-btn.recording {
+      background: var(--terracotta);
+      color: #fff;
+      border-color: var(--terracotta);
+    }
+
+    .mini-btn.danger {
+      color: var(--terracotta-dark);
+    }
+
+    details.github-guide {
+      background: rgba(159, 181, 146, 0.14);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    details.github-guide summary {
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    code {
+      background: rgba(63, 56, 49, 0.08);
+      padding: 1px 5px;
+      border-radius: 6px;
+      font-size: 11.5px;
+    }
+
+    /* Toast bez alert() */
+    #toast {
+      position: fixed;
+      bottom: max(68px, calc(env(safe-area-inset-bottom) + 56px));
       left: 50%;
       transform: translateX(-50%) translateY(10px);
-      z-index: 40;
-      background: rgba(66, 59, 52, 0.88);
-      color: #FAF7F2;
+      z-index: 80;
+      background: rgba(63, 56, 49, 0.92);
+      color: #faf7f2;
       padding: 9px 16px;
       border-radius: 14px;
       font-size: 13px;
-      font-weight: 500;
+      font-weight: 600;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.35s ease, transform 0.35s ease;
-      text-align: center;
+      transition: opacity 0.3s ease, transform 0.3s ease;
       max-width: 90vw;
+      text-align: center;
     }
 
-    #toastMsg.show {
+    #toast.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
 
-    @media (max-width: 680px) {
-      .pill-btn { padding: 5px 8px; font-size: 12px; }
-      .slider-wrap { font-size: 11px; }
-      input[type="range"] { width: 64px; }
-      .start-card { padding: 22px 20px; }
+    /* Skryté inputy pro nahrávání souborů */
+    .hidden-input {
+      display: none;
     }
   </style>
 </head>
 <body>
-  <!-- Hlavní 60fps plátno -->
+  <!-- Plátno pro Scénu 1 (Pampeliška) a Scénu 3 (Traktor) -->
   <canvas id="sceneCanvas"></canvas>
+
+  <!-- Knižní SVG krajina pro Scénu 2 (Vykukovací louka) -->
+  <div id="meadowSvgWrap" aria-hidden="true">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#ece4d5"/>
+          <stop offset="100%" stop-color="#f6f1e7"/>
+        </linearGradient>
+        <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#b4c6a8"/>
+          <stop offset="100%" stop-color="#9fb592"/>
+        </linearGradient>
+        <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#9fb592"/>
+          <stop offset="100%" stop-color="#849f77"/>
+        </linearGradient>
+      </defs>
+      <!-- Obloha -->
+      <rect width="1600" height="900" fill="url(#skyGrad)"/>
+      <!-- Slunce -->
+      <circle cx="1340" cy="175" r="88" fill="#e2b86b" opacity="0.48"/>
+      <!-- Mraky -->
+      <g fill="#edf1ee" opacity="0.92">
+        <g transform="translate(260,150)">
+          <circle cx="0" cy="0" r="42"/><circle cx="38" cy="10" r="34"/><circle cx="-40" cy="12" r="32"/>
+        </g>
+        <g transform="translate(920,120)">
+          <circle cx="0" cy="0" r="48"/><circle cx="44" cy="12" r="36"/><circle cx="-46" cy="14" r="34"/>
+        </g>
+      </g>
+      <!-- Vzdálené kopce -->
+      <path d="M0,610 Q320,470 720,570 T1600,520 L1600,900 L0,900 Z" fill="url(#hillBack)"/>
+      <!-- Dřevěná stodola -->
+      <g transform="translate(520,330)">
+        <rect x="30" y="135" width="320" height="225" rx="8" fill="#c97b63"/>
+        <path d="M12,150 L190,35 L368,150 Z" fill="#a9614b"/>
+        <!-- Dřevěná vrata -->
+        <rect x="128" y="210" width="124" height="150" rx="10" fill="#6d523c"/>
+        <path d="M128,210 L252,360 M252,210 L128,360" stroke="#8d6e53" stroke-width="5" opacity="0.65"/>
+        <rect x="154" y="128" width="72" height="52" rx="6" fill="#f6f1e7" opacity="0.72"/>
+      </g>
+      <!-- Dub vpravo (s dutinou pro sovu) -->
+      <g transform="translate(1320,220)">
+        <rect x="46" y="240" width="44" height="250" rx="12" fill="#8d6e53"/>
+        <ellipse cx="68" cy="340" rx="14" ry="20" fill="#4f3b2c"/>
+        <circle cx="68" cy="180" r="108" fill="#849f77"/>
+        <circle cx="-12" cy="215" r="76" fill="#90aa83"/>
+        <circle cx="144" cy="210" r="82" fill="#7c9670"/>
+        <circle cx="68" cy="115" r="72" fill="#9fb592"/>
+      </g>
+      <!-- Přední louka -->
+      <path d="M0,665 Q480,585 1020,660 T1600,635 L1600,900 L0,900 Z" fill="url(#hillFront)"/>
+      <!-- Rybníček -->
+      <ellipse cx="1140" cy="765" rx="235" ry="74" fill="#bed1d4"/>
+      <ellipse cx="1140" cy="770" rx="190" ry="52" fill="#9cb6ba" opacity="0.35"/>
+      <!-- Rákosí -->
+      <g stroke="#8d6e53" stroke-width="5" stroke-linecap="round">
+        <line x1="1335" y1="785" x2="1325" y2="695"/>
+        <line x1="1352" y1="790" x2="1362" y2="682"/>
+        <line x1="1370" y1="792" x2="1384" y2="710"/>
+      </g>
+      <!-- Dřevěný plot vlevo -->
+      <g fill="#8d6e53">
+        <rect x="65" y="625" width="350" height="14" rx="5"/>
+        <rect x="65" y="668" width="350" height="14" rx="5"/>
+        <rect x="85" y="598" width="22" height="128" rx="6"/>
+        <rect x="175" y="598" width="22" height="128" rx="6"/>
+        <rect x="265" y="598" width="22" height="128" rx="6"/>
+        <rect x="355" y="598" width="22" height="128" rx="6"/>
+      </g>
+      <!-- Kupka sena -->
+      <path d="M405,745 Q475,625 565,745 Z" fill="#e2b86b"/>
+      <path d="M430,740 Q475,655 540,740" fill="none" stroke="#c89e4e" stroke-width="4" opacity="0.55"/>
+      <!-- Keř pro ovečku -->
+      <g fill="#738f66">
+        <circle cx="315" cy="795" r="56"/>
+        <circle cx="265" cy="808" r="46"/>
+        <circle cx="368" cy="808" r="44"/>
+      </g>
+      <!-- Dřevěné korýtko pro prasátko -->
+      <g transform="translate(810,742)">
+        <rect x="0" y="10" width="110" height="36" rx="10" fill="#8d6e53"/>
+        <rect x="8" y="4" width="94" height="10" rx="5" fill="#6d523c"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Jemná textura ručního papíru -->
   <div class="paper-grain" aria-hidden="true"></div>
 
-  <!-- Neviditelná horní zóna a nenápadná tečka pro vyvolání rodičovské lišty -->
-  <div id="hudRevealZone"></div>
-  <button id="hudDot" aria-label="Zobrazit rodičovskou lištu"></button>
+  <!-- Vykukující zvířátko (SVG nebo fotka + český popisek) -->
+  <div id="animalPopup" aria-live="polite">
+    <div id="animalFrame" class="animal-frame"></div>
+    <div id="animalCaption" class="animal-caption">Kráva · Búú</div>
+  </div>
 
-  <!-- Rodičovská lišta (Auto-hide HUD) -->
+  <!-- Diskrétní indikátor větru -->
+  <div id="windBadge">🍃 Vítr: 0 %</div>
+
+  <!-- Nenápadné ozubené kolečko pro otevření horní lišty -->
+  <button id="gearBtn" aria-label="Zobrazit ovládací lištu">⚙️</button>
+
+  <!-- Horní auto-hide rodičovská lišta -->
   <header id="parentHud" class="hud-hidden">
-    <div class="hud-row">
-      <!-- Přepínač 3 scén -->
-      <div class="hud-group">
-        <button class="pill-btn active" data-scene="dandelion">🌼 Pampeliška</button>
-        <button class="pill-btn" data-scene="animals">🐾 Zvířátka</button>
-        <button class="pill-btn" data-scene="tractor">🚜 Traktor</button>
-      </div>
-
-      <!-- Mikrofon, ukazatel hlasitosti, citlivost -->
-      <div class="hud-group">
-        <button id="btnMicToggle" class="pill-btn mic-off">🎙️ Mikrofon: Vyp</button>
-        <div class="meter-wrap" title="Aktuální hlasitost a práh">
-          <div id="meterFill" class="meter-fill"></div>
-          <div id="meterThreshold" class="meter-threshold"></div>
-        </div>
-        <label class="slider-wrap">
-          Citlivost
-          <input id="sensitivitySlider" type="range" min="10" max="90" value="55">
-        </label>
-      </div>
-
-      <!-- Zvuky a český hlas -->
-      <div class="hud-group">
-        <button id="btnSoundToggle" class="pill-btn active">🔊 Zvuky</button>
-        <button id="btnVoiceToggle" class="pill-btn active">🗣️ Český hlas</button>
-      </div>
+    <div class="hud-group">
+      <button class="pill-btn active" data-scene="dandelion">🌼 Pampeliška</button>
+      <button class="pill-btn" data-scene="animals">🐾 Zvířátka</button>
+      <button class="pill-btn" data-scene="tractor">🚜 Traktor</button>
     </div>
-
-    <!-- Druhý řádek: režim pro Scénu 2 + živý status / ochrana proti ozvěně -->
-    <div class="hud-row">
-      <div id="animalModeGroup" class="hud-group" style="display: none;">
-        <button id="btnModeSpeech" class="pill-btn active">🗣️ Hlasy zvířat (česky)</button>
-        <button id="btnModeClap" class="pill-btn">👏 Tlesknutí / Jakýkoliv hlas</button>
-      </div>
-      <div class="hud-group" style="margin-left: auto;">
-        <span id="echoBadge" class="status-chip echo-pause" style="display: none;">⏸️ Pauza při zvuku</span>
-        <span id="heardBadge" class="status-chip">Připraveno</span>
-      </div>
+    <div class="hud-group">
+      <span id="detectChip" class="detect-chip">Ticho</span>
+      <button id="btnMuteQuick" class="pill-btn">🎙️ Mic: Zap</button>
+      <button id="btnOpenStudio" class="pill-btn studio-btn">🎛️ Studio</button>
     </div>
   </header>
 
-  <!-- Rodičovská nápověda (8 zvířátek) – zobrazuje se jen ve Scéně 2 spolu s HUDem -->
-  <nav id="animalHelperBar" class="hud-hidden scene-hidden" aria-label="Rychlá volba zvířátka pro rodiče">
-    <button class="helper-animal-btn" data-animal="dog">🐶 Pejsek</button>
-    <button class="helper-animal-btn" data-animal="cat">🐱 Kočička</button>
-    <button class="helper-animal-btn" data-animal="cow">🐮 Kravička</button>
-    <button class="helper-animal-btn" data-animal="sheep">🐑 Ovečka</button>
-    <button class="helper-animal-btn" data-animal="duck">🦆 Kachnička</button>
-    <button class="helper-animal-btn" data-animal="chick">🐥 Kuřátko</button>
-    <button class="helper-animal-btn" data-animal="horse">🐴 Koník</button>
-    <button class="helper-animal-btn" data-animal="pig">🐷 Prasátko</button>
-  </nav>
-
-  <!-- Jemná zpráva -->
-  <div id="toastMsg" role="status" aria-live="polite"></div>
+  <!-- Spodní řada 8 tlačítek zvířátek (auto-hide, jen ve Scéně 2) -->
+  <nav id="animalQuickBar" class="hud-hidden scene-hidden" aria-label="Vyvolat zvířátko ručně"></nav>
 
   <!-- Úvodní obrazovka -->
   <div id="startOverlay">
     <div class="start-card">
-      <div class="start-badge">🌿 Klidný Montessori svět</div>
+      <div class="start-pill">🌿 Montessori · bez reklam · v2</div>
       <h1>Klidný svět pro Jáchyma</h1>
-      <p>Natoč iPhone na šířku, zapni Zrcadlení na TV a spusť.<br>Rodičovská lišta se sama schová, aby na televizi zůstal čistý obraz.</p>
       <button id="btnStartMic" class="btn-primary">🎙️ Spustit s mikrofonem</button>
-      <button id="btnStartTouch" class="btn-link">Vyzkoušet bez mikrofonu (dotykem)</button>
+      <button id="btnStartTouch" class="btn-link">Jen dotykem (bez mikrofonu)</button>
+      <p class="start-tip">
+        Tip pro iPhone: Po spuštění stáhni Ovládací centrum → Režim mikrofonu → Široké spektrum.
+      </p>
     </div>
   </div>
+
+  <!-- Rodičovské Studio (Modální panel) -->
+  <div id="studioModal" role="dialog" aria-modal="true" aria-label="Rodičovské studio">
+    <div class="studio-panel">
+      <div class="studio-header">
+        <div class="studio-tabs">
+          <button class="tab-btn active" data-tab="mic">🎙️ Mikrofon &amp; kalibrace</button>
+          <button class="tab-btn" data-tab="animals">🐾 Zvířátka (Zvuky &amp; Fotky)</button>
+        </div>
+        <button id="btnCloseStudio" class="close-btn" aria-label="Zavřít studio">×</button>
+      </div>
+
+      <div class="studio-body">
+        <!-- Záložka 1: Mikrofon & kalibrace -->
+        <div id="tab-mic" class="tab-pane active">
+          <div class="meters-grid">
+            <div class="diag-box">
+              <div class="diag-top">
+                <span>🍃 Vítr / Foukání</span>
+                <span id="blowValueLabel">0 %</span>
+              </div>
+              <div class="bar-track">
+                <div id="blowBarFill" class="bar-fill wind"></div>
+                <div id="blowThreshLine" class="bar-thresh"></div>
+              </div>
+              <div class="slider-row">
+                <span>Práh foukání</span>
+                <input id="blowThreshSlider" type="range" min="10" max="85" value="32">
+                <span id="blowThreshText">32 %</span>
+              </div>
+            </div>
+
+            <div class="diag-box">
+              <div class="diag-top">
+                <span>🗣️ Hlas / Řeč</span>
+                <span id="voiceValueLabel">0 %</span>
+              </div>
+              <div class="bar-track">
+                <div id="voiceBarFill" class="bar-fill voice"></div>
+                <div id="voiceThreshLine" class="bar-thresh"></div>
+              </div>
+              <div class="slider-row">
+                <span>Práh hlasu</span>
+                <input id="voiceThreshSlider" type="range" min="10" max="85" value="34">
+                <span id="voiceThreshText">34 %</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="diag-box">
+            <div class="diag-top">
+              <span>Režim pampelišky</span>
+              <span id="studioDetectBadge" class="detect-chip">Detekováno: Ticho</span>
+            </div>
+            <div class="hud-group" style="margin-top: 4px;">
+              <button id="btnModeSmart" class="pill-btn active">Chytré foukání (filtruje hlas)</button>
+              <button id="btnModeBoth" class="pill-btn">Foukání i hlas</button>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <label class="toggle-card">
+              <span>Ztlumit mikrofon / Pauza</span>
+              <input id="chkMicPaused" type="checkbox">
+            </label>
+            <label class="toggle-card">
+              <span>Rozpoznávání českých slov (beta)</span>
+              <input id="chkSpeechEnabled" type="checkbox">
+            </label>
+            <label class="toggle-card">
+              <span>Jemný tón kalimby, když chybí zvuk</span>
+              <input id="chkKalimbaFallback" type="checkbox" checked>
+            </label>
+          </div>
+
+          <div id="rawStatusBox" class="raw-status">
+            RAW stav mikrofonu: čekám na spuštění...
+          </div>
+        </div>
+
+        <!-- Záložka 2: Zvířátka (Zvuky & Fotky) -->
+        <div id="tab-animals" class="tab-pane">
+          <details class="github-guide">
+            <summary>Jak hromadně přidat soubory do GitHubu</summary>
+            <p style="margin: 6px 0 4px;">Do stejného repozitáře vedle <code>index.html</code> vytvoř složky <code>sounds/</code> a <code>images/</code> s těmito názvy:</p>
+            <div>Zvuky: <code>sounds/krava.mp3</code>, <code>sounds/pes.mp3</code>, <code>sounds/kocka.mp3</code>, <code>sounds/ovce.mp3</code>, <code>sounds/kohout.mp3</code>, <code>sounds/kacena.mp3</code>, <code>sounds/prase.mp3</code>, <code>sounds/sova.mp3</code></div>
+            <div style="margin-top: 4px;">Fotky: <code>images/krava.jpg</code>, <code>images/pes.jpg</code>, <code>images/kocka.jpg</code>, <code>images/ovce.jpg</code>, <code>images/kohout.jpg</code>, <code>images/kacena.jpg</code>, <code>images/prase.jpg</code>, <code>images/sova.jpg</code> (funguje i <code>.png</code> nebo <code>.webp</code>).</div>
+          </details>
+
+          <div id="animalStudioGrid" class="animal-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Skryté file inputy pro nahrání audia/fotky -->
+  <input id="audioFileInput" class="hidden-input" type="file" accept="audio/*">
+  <input id="photoFileInput" class="hidden-input" type="file" accept="image/*">
+
+  <!-- Toast hláška bez alert() -->
+  <div id="toast" role="status" aria-live="polite"></div>
 
   <script>
     (function () {
       'use strict';
 
-      /* =========================================================
-         1. KONFIGURACE, PALETA A STAV APLIKACE
-         ========================================================= */
-      const PALETTE = {
-        sky: '#F5EFE4',
-        skyTop: '#EDE5D6',
-        sage: '#93AA8E',
-        sageDark: '#7C9478',
-        sageLight: '#AEC1A9',
-        blueGray: '#C6D8DC',
-        pondDark: '#9EB7BE',
-        terracotta: '#C88263',
-        terracottaDark: '#A8674B',
-        ochre: '#E2B86B',
-        wood: '#8E6E53',
-        woodDark: '#6E533D',
-        brown: '#423B34',
-        cream: '#FAF6EE',
-        whiteSoft: '#FDFBF7'
+      /* =====================================================================
+         1. DEFINICE ZVÍŘÁTEK A KVALITNÍ MONTESSORI SVG ILUSTRACE
+         ===================================================================== */
+      const ANIMALS = [
+        {
+          id: 'krava', name: 'Kráva', soundText: 'Búú',
+          x: 0.42, y: 0.56, kalimba: [261.63, 329.63],
+          keywords: ['krava', 'kravicka', 'bu', 'buu', 'mu', 'muu']
+        },
+        {
+          id: 'pes', name: 'Pejsek', soundText: 'Haf',
+          x: 0.16, y: 0.68, kalimba: [293.66, 392.00],
+          keywords: ['pes', 'pejsek', 'haf', 'hav', 'vaf', 'steka']
+        },
+        {
+          id: 'kocka', name: 'Kočička', soundText: 'Mňau',
+          x: 0.31, y: 0.67, kalimba: [329.63, 440.00],
+          keywords: ['kocka', 'kocicka', 'mnau', 'miau', 'cici']
+        },
+        {
+          id: 'ovce', name: 'Ovečka', soundText: 'Béé',
+          x: 0.21, y: 0.77, kalimba: [349.23, 440.00],
+          keywords: ['ovce', 'ovecka', 'be', 'bee', 'me', 'mee', 'beranek']
+        },
+        {
+          id: 'kohout', name: 'Kohoutek', soundText: 'Kikirikí',
+          x: 0.44, y: 0.39, kalimba: [392.00, 523.25],
+          keywords: ['kohout', 'kohoutek', 'slepice', 'koko', 'kikiriki']
+        },
+        {
+          id: 'kacena', name: 'Kachnička', soundText: 'Kvá kvá',
+          x: 0.71, y: 0.77, kalimba: [440.00, 554.37],
+          keywords: ['kachna', 'kachnicka', 'kacena', 'kacenka', 'kva', 'kvak']
+        },
+        {
+          id: 'prase', name: 'Prasátko', soundText: 'Chro chro',
+          x: 0.54, y: 0.74, kalimba: [246.94, 329.63],
+          keywords: ['prase', 'prasatko', 'chro', 'kro']
+        },
+        {
+          id: 'sova', name: 'Sovička', soundText: 'Hú hú',
+          x: 0.86, y: 0.45, kalimba: [220.00, 293.66],
+          keywords: ['sova', 'sovicka', 'hu', 'huu']
+        }
+      ];
+
+      function getAnimalSvg(id) {
+        switch (id) {
+          case 'krava':
+            return `<svg viewBox="0 0 120 120">
+              <ellipse cx="32" cy="40" rx="14" ry="8" transform="rotate(-22 32 40)" fill="#f0e7d8" stroke="#6d523c" stroke-width="2.5"/>
+              <ellipse cx="88" cy="40" rx="14" ry="8" transform="rotate(22 88 40)" fill="#f0e7d8" stroke="#6d523c" stroke-width="2.5"/>
+              <path d="M40,28 Q35,14 46,20" fill="none" stroke="#d9b97e" stroke-width="6" stroke-linecap="round"/>
+              <path d="M80,28 Q85,14 74,20" fill="none" stroke="#d9b97e" stroke-width="6" stroke-linecap="round"/>
+              <rect x="26" y="26" width="68" height="68" rx="32" fill="#f7f2e9" stroke="#d8cfc0" stroke-width="2"/>
+              <path d="M36,34 Q56,28 52,52 Q36,56 32,42 Z" fill="#6e5440" opacity="0.88"/>
+              <circle cx="80" cy="48" r="10" fill="#6e5440" opacity="0.82"/>
+              <ellipse cx="60" cy="76" rx="28" ry="18" fill="#eac4b7"/>
+              <circle cx="49" cy="74" r="3.5" fill="#6d523c"/>
+              <circle cx="71" cy="74" r="3.5" fill="#6d523c"/>
+              <path d="M51,83 Q60,89 69,83" fill="none" stroke="#8d6e53" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="46" cy="52" r="4.2" fill="#3f3831"/>
+              <circle cx="74" cy="52" r="4.2" fill="#3f3831"/>
+              <circle cx="47.5" cy="50.5" r="1.4" fill="#fff"/>
+              <circle cx="75.5" cy="50.5" r="1.4" fill="#fff"/>
+            </svg>`;
+          case 'pes':
+            return `<svg viewBox="0 0 120 120">
+              <ellipse cx="26" cy="60" rx="14" ry="26" transform="rotate(14 26 60)" fill="#8d6e53"/>
+              <ellipse cx="94" cy="60" rx="14" ry="26" transform="rotate(-14 94 60)" fill="#8d6e53"/>
+              <circle cx="60" cy="58" r="34" fill="#d9ad76"/>
+              <path d="M48,26 Q60,20 72,26 Q60,46 48,26 Z" fill="#8d6e53" opacity="0.5"/>
+              <ellipse cx="60" cy="72" rx="19" ry="14" fill="#f7f1e6"/>
+              <ellipse cx="60" cy="66" rx="7.5" ry="5.5" fill="#3f3831"/>
+              <path d="M52,76 Q60,82 68,76" fill="none" stroke="#6d523c" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="46" cy="50" r="4.2" fill="#3f3831"/>
+              <circle cx="74" cy="50" r="4.2" fill="#3f3831"/>
+              <circle cx="47.5" cy="48.5" r="1.4" fill="#fff"/>
+              <circle cx="75.5" cy="48.5" r="1.4" fill="#fff"/>
+            </svg>`;
+          case 'kocka':
+            return `<svg viewBox="0 0 120 120">
+              <path d="M28,50 L24,20 L52,36 Z" fill="#c97b63"/>
+              <path d="M92,50 L96,20 L68,36 Z" fill="#c97b63"/>
+              <path d="M32,44 L29,27 L46,37 Z" fill="#ebc7ba"/>
+              <path d="M88,44 L91,27 L74,37 Z" fill="#ebc7ba"/>
+              <ellipse cx="60" cy="64" rx="36" ry="31" fill="#d48c74"/>
+              <path d="M54,34 L60,46 L66,34" fill="none" stroke="#a9614b" stroke-width="3" stroke-linecap="round"/>
+              <ellipse cx="60" cy="72" rx="11" ry="8" fill="#f7f1e6" opacity="0.85"/>
+              <path d="M55,67 Q60,72 65,67 Z" fill="#b86b57"/>
+              <path d="M52,74 Q60,79 68,74" fill="none" stroke="#6d523c" stroke-width="2" stroke-linecap="round"/>
+              <g stroke="#6d523c" stroke-width="1.8" stroke-linecap="round">
+                <line x1="20" y1="64" x2="39" y2="67"/><line x1="18" y1="72" x2="38" y2="71"/>
+                <line x1="100" y1="64" x2="81" y2="67"/><line x1="102" y1="72" x2="82" y2="71"/>
+              </g>
+              <circle cx="46" cy="56" r="4" fill="#3f3831"/>
+              <circle cx="74" cy="56" r="4" fill="#3f3831"/>
+              <circle cx="47.5" cy="54.5" r="1.4" fill="#fff"/>
+              <circle cx="75.5" cy="54.5" r="1.4" fill="#fff"/>
+            </svg>`;
+          case 'ovce':
+            return `<svg viewBox="0 0 120 120">
+              <g fill="#f7f3eb" stroke="#e2dacb" stroke-width="2">
+                <circle cx="60" cy="30" r="18"/><circle cx="38" cy="38" r="18"/><circle cx="82" cy="38" r="18"/>
+                <circle cx="28" cy="60" r="18"/><circle cx="92" cy="60" r="18"/>
+                <circle cx="38" cy="82" r="17"/><circle cx="82" cy="82" r="17"/><circle cx="60" cy="86" r="18"/>
+              </g>
+              <ellipse cx="29" cy="58" rx="11" ry="6" transform="rotate(-18 29 58)" fill="#a89480"/>
+              <ellipse cx="91" cy="58" rx="11" ry="6" transform="rotate(18 91 58)" fill="#a89480"/>
+              <ellipse cx="60" cy="60" rx="25" ry="27" fill="#cbb9a4"/>
+              <circle cx="51" cy="56" r="3.8" fill="#3f3831"/>
+              <circle cx="69" cy="56" r="3.8" fill="#3f3831"/>
+              <circle cx="52" cy="54.8" r="1.3" fill="#fff"/>
+              <circle cx="70" cy="54.8" r="1.3" fill="#fff"/>
+              <path d="M55,68 Q60,73 65,68" fill="none" stroke="#6d523c" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>`;
+          case 'kohout':
+            return `<svg viewBox="0 0 120 120">
+              <path d="M44,30 Q48,14 58,24 Q64,10 72,22 Q80,14 78,30 Z" fill="#c96552"/>
+              <circle cx="60" cy="62" r="34" fill="#f7f2e8" stroke="#ded5c4" stroke-width="2"/>
+              <path d="M46,84 Q60,96 74,84" fill="#d9ad76" opacity="0.45"/>
+              <ellipse cx="60" cy="70" rx="5" ry="8" fill="#c96552"/>
+              <polygon points="52,58 68,58 60,70" fill="#e2b86b"/>
+              <circle cx="47" cy="50" r="4" fill="#3f3831"/>
+              <circle cx="73" cy="50" r="4" fill="#3f3831"/>
+              <circle cx="48.5" cy="48.5" r="1.4" fill="#fff"/>
+              <circle cx="74.5" cy="48.5" r="1.4" fill="#fff"/>
+            </svg>`;
+          case 'kacena':
+            return `<svg viewBox="0 0 120 120">
+              <ellipse cx="60" cy="78" rx="36" ry="22" fill="#e2c276"/>
+              <path d="M36,78 Q58,64 78,80" fill="#cfa958" opacity="0.55"/>
+              <circle cx="52" cy="48" r="24" fill="#e8cb84"/>
+              <ellipse cx="76" cy="54" rx="16" ry="8" fill="#d48c55"/>
+              <path d="M64,54 L88,54" stroke="#9e6235" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="50" cy="44" r="3.8" fill="#3f3831"/>
+              <circle cx="51.2" cy="42.8" r="1.3" fill="#fff"/>
+            </svg>`;
+          case 'prase':
+            return `<svg viewBox="0 0 120 120">
+              <path d="M32,38 L22,22 L46,28 Z" fill="#e6b0a3"/>
+              <path d="M88,38 L98,22 L74,28 Z" fill="#e6b0a3"/>
+              <circle cx="60" cy="62" r="35" fill="#efc2b7"/>
+              <ellipse cx="60" cy="69" rx="17" ry="12" fill="#e2a697"/>
+              <circle cx="54" cy="69" r="3" fill="#6d523c"/>
+              <circle cx="66" cy="69" r="3" fill="#6d523c"/>
+              <circle cx="46" cy="52" r="3.8" fill="#3f3831"/>
+              <circle cx="74" cy="52" r="3.8" fill="#3f3831"/>
+              <circle cx="47.2" cy="50.8" r="1.3" fill="#fff"/>
+              <circle cx="75.2" cy="50.8" r="1.3" fill="#fff"/>
+            </svg>`;
+          case 'sova':
+            return `<svg viewBox="0 0 120 120">
+              <path d="M30,42 L26,20 L48,32 Z" fill="#8d6e53"/>
+              <path d="M90,42 L94,20 L72,32 Z" fill="#8d6e53"/>
+              <ellipse cx="60" cy="64" rx="33" ry="38" fill="#a2846a"/>
+              <ellipse cx="60" cy="76" rx="22" ry="22" fill="#e8decb"/>
+              <circle cx="46" cy="48" r="13" fill="#f7f2e8"/>
+              <circle cx="74" cy="48" r="13" fill="#f7f2e8"/>
+              <circle cx="46" cy="48" r="5" fill="#3f3831"/>
+              <circle cx="74" cy="48" r="5" fill="#3f3831"/>
+              <circle cx="47.5" cy="46.5" r="1.6" fill="#fff"/>
+              <circle cx="75.5" cy="46.5" r="1.6" fill="#fff"/>
+              <polygon points="55,54 65,54 60,64" fill="#d9a557"/>
+            </svg>`;
+          default:
+            return '';
+        }
+      }
+
+      /* =====================================================================
+         2. STAV, LOCALSTORAGE A INDEXEDDB (KlidnySvetJachymDB)
+         ===================================================================== */
+      const STORAGE_KEY = 'klidny_svet_v2_prefs';
+      const defaultPrefs = {
+        blowThreshold: 32,
+        voiceThreshold: 34,
+        dandelionMode: 'smart', // 'smart' | 'both'
+        speechEnabled: false,
+        kalimbaFallback: true
       };
+
+      let prefs = { ...defaultPrefs };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        prefs = { ...defaultPrefs, ...saved };
+      } catch (e) {}
+
+      function savePrefs() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); } catch (e) {}
+      }
 
       const state = {
         started: false,
         scene: 'dandelion', // 'dandelion' | 'animals' | 'tractor'
         micEnabled: false,
-        soundEnabled: true,
-        voiceEnabled: true,
-        animalListenMode: 'speech', // 'speech' | 'clap'
-        sensitivity: 55, // 10..90 (vyšší = citlivější = nižší práh)
-        echoMuteUntil: 0,
+        micPaused: false,
         touchActive: false,
         hudVisible: false,
         hudTimer: null,
+        studioOpen: false,
+        echoMuteUntil: 0,
+        blowLevel: 0,
+        voiceLevel: 0,
+        rawSettings: null,
         width: window.innerWidth,
         height: window.innerHeight,
         dpr: Math.min(window.devicePixelRatio || 1, 2),
         time: 0,
         lastFrame: performance.now(),
-        micLevel: 0,
-        micFreqCentroid: 0.5,
-        micPeakCooldown: 0
+        clapCooldown: 0,
+        lastAnimalId: null,
+        activeAnimalId: null,
+        animalHideTimer: null,
+        customAudioBlobs: {}, // id -> Blob
+        customAudioUrls: {},  // id -> ObjectURL
+        repoAudioAvailable: {}, // id -> boolean
+        customPhotoUrls: {},  // id -> dataURL
+        repoPhotoUrls: {}     // id -> string URL
       };
 
-      /* DOM prvky */
-      const canvas = document.getElementById('sceneCanvas');
-      const ctx = canvas.getContext('2d');
-      const startOverlay = document.getElementById('startOverlay');
-      const parentHud = document.getElementById('parentHud');
-      const hudDot = document.getElementById('hudDot');
-      const hudRevealZone = document.getElementById('hudRevealZone');
-      const animalHelperBar = document.getElementById('animalHelperBar');
-      const animalModeGroup = document.getElementById('animalModeGroup');
-      const btnMicToggle = document.getElementById('btnMicToggle');
-      const btnSoundToggle = document.getElementById('btnSoundToggle');
-      const btnVoiceToggle = document.getElementById('btnVoiceToggle');
-      const btnModeSpeech = document.getElementById('btnModeSpeech');
-      const btnModeClap = document.getElementById('btnModeClap');
-      const sensitivitySlider = document.getElementById('sensitivitySlider');
-      const meterFill = document.getElementById('meterFill');
-      const meterThreshold = document.getElementById('meterThreshold');
-      const echoBadge = document.getElementById('echoBadge');
-      const heardBadge = document.getElementById('heardBadge');
-      const toastMsg = document.getElementById('toastMsg');
+      /* IndexedDB helper */
+      const DB_NAME = 'KlidnySvetJachymDB';
+      const DB_STORE = 'media';
 
-      function showToast(text, duration = 3000) {
-        toastMsg.textContent = text;
-        toastMsg.classList.add('show');
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => toastMsg.classList.remove('show'), duration);
+      function openMediaDB() {
+        return new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) return reject(new Error('IndexedDB missing'));
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(DB_STORE)) {
+              db.createObjectStore(DB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
       }
 
-      function getThreshold() {
-        // sensitivity 10 -> threshold 0.42, sensitivity 90 -> threshold 0.04
-        return 0.46 - (state.sensitivity / 100) * 0.44;
+      async function dbPut(key, value) {
+        const db = await openMediaDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readwrite');
+          tx.objectStore(DB_STORE).put(value, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
       }
 
-      function updateThresholdMarker() {
-        const pct = Math.min(95, Math.max(5, getThreshold() * 180));
-        meterThreshold.style.left = pct + '%';
+      async function dbGet(key) {
+        const db = await openMediaDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readonly');
+          const req = tx.objectStore(DB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
       }
-      updateThresholdMarker();
 
-      /* =========================================================
-         2. AUDIO ENGINE (Web Audio API – jemné syntetizované zvuky)
-         ========================================================= */
+      async function dbDelete(key) {
+        const db = await openMediaDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readwrite');
+          tx.objectStore(DB_STORE).delete(key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function loadSavedMedia() {
+        for (const a of ANIMALS) {
+          try {
+            const audioBlob = await dbGet('audio_' + a.id);
+            if (audioBlob instanceof Blob) {
+              state.customAudioBlobs[a.id] = audioBlob;
+              state.customAudioUrls[a.id] = URL.createObjectURL(audioBlob);
+            }
+            const photoData = await dbGet('photo_' + a.id);
+            if (typeof photoData === 'string' && photoData.startsWith('data:image')) {
+              state.customPhotoUrls[a.id] = photoData;
+            }
+          } catch (e) {}
+        }
+        renderAnimalStudioGrid();
+      }
+
+      /* Tichá detekce souborů v GitHub Pages (./sounds/*.mp3 a ./images/*) */
+      async function probeRepoAssets() {
+        for (const a of ANIMALS) {
+          // Audio HEAD
+          fetch(`./sounds/${a.id}.mp3`, { method: 'HEAD' })
+            .then(r => { if (r.ok) { state.repoAudioAvailable[a.id] = true; renderAnimalStudioGrid(); } })
+            .catch(() => {});
+
+          // Image HEAD (jpg / png / webp)
+          const exts = ['jpg', 'png', 'webp'];
+          for (const ext of exts) {
+            const url = `./images/${a.id}.${ext}`;
+            try {
+              const r = await fetch(url, { method: 'HEAD' });
+              if (r.ok) {
+                state.repoPhotoUrls[a.id] = url;
+                renderAnimalStudioGrid();
+                break;
+              }
+            } catch (e) {}
+          }
+        }
+      }
+
+      /* =====================================================================
+         3. AUDIO ENGINE, RAW MIKROFON & SPEKTRÁLNÍ ANALÝZA
+         ===================================================================== */
       let audioCtx = null;
       let mediaStream = null;
       let analyser = null;
-      let timeData = null;
       let freqData = null;
-      let windGain = null;
-      let windFilter = null;
-      let tractorAudioTimer = 0;
+      let timeData = null;
+      let currentAudioEl = null;
 
       function ensureAudioContext() {
         if (!audioCtx) {
@@ -592,7 +1378,7 @@
         return audioCtx;
       }
 
-      function triggerEchoSuppression(ms = 2400) {
+      function setEchoShield(ms) {
         state.echoMuteUntil = Math.max(state.echoMuteUntil, performance.now() + ms);
       }
 
@@ -600,1169 +1386,584 @@
         return performance.now() < state.echoMuteUntil;
       }
 
-      /* Jemný šum větru pro Pampelišku */
-      function ensureWindNode() {
-        const ac = ensureAudioContext();
-        if (!ac || windGain) return;
-        const bufferSize = ac.sampleRate * 2;
-        const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
-        const data = buffer.getChannelData(0);
-        let lastOut = 0;
-        for (let i = 0; i < bufferSize; i++) {
-          const white = Math.random() * 2 - 1;
-          data[i] = (lastOut + 0.02 * white) / 1.02;
-          lastOut = data[i];
-          data[i] *= 2.2;
-        }
-        const noise = ac.createBufferSource();
-        noise.buffer = buffer;
-        noise.loop = true;
-
-        windFilter = ac.createBiquadFilter();
-        windFilter.type = 'lowpass';
-        windFilter.frequency.value = 380;
-
-        windGain = ac.createGain();
-        windGain.gain.value = 0.0001;
-
-        noise.connect(windFilter);
-        windFilter.connect(windGain);
-        windGain.connect(ac.destination);
-        noise.start();
-      }
-
-      function setWindAudio(intensity) {
-        if (!state.soundEnabled || !audioCtx || !windGain) return;
-        const now = audioCtx.currentTime;
-        const target = Math.min(0.12, intensity * 0.11);
-        windGain.gain.setTargetAtTime(target, now, 0.18);
-        windFilter.frequency.setTargetAtTime(260 + intensity * 420, now, 0.2);
-      }
-
-      /* Teplý dřevěný tón zvonkohry / marimby */
-      function playWoodChime(freq = 523.25, volume = 0.08) {
-        if (!state.soundEnabled) return;
-        const ac = ensureAudioContext();
-        if (!ac) return;
-        const now = ac.currentTime;
-        const osc = ac.createOscillator();
-        const gain = ac.createGain();
-        const filter = ac.createBiquadFilter();
-
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now);
-        filter.type = 'lowpass';
-        filter.frequency.value = 1400;
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
-
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(ac.destination);
-        osc.start(now);
-        osc.stop(now + 0.9);
-      }
-
-      /* Jemný tlumený zvuk traktorku (brm-brm) */
-      function playTractorChug(speed) {
-        if (!state.soundEnabled) return;
-        const ac = ensureAudioContext();
-        if (!ac) return;
-        const now = ac.currentTime;
-        const osc = ac.createOscillator();
-        const gain = ac.createGain();
-        const filter = ac.createBiquadFilter();
-
-        osc.type = 'triangle';
-        const baseFreq = 68 + speed * 26;
-        osc.frequency.setValueAtTime(baseFreq, now);
-        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.78, now + 0.11);
-
-        filter.type = 'lowpass';
-        filter.frequency.value = 220;
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.075, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
-
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(ac.destination);
-        osc.start(now);
-        osc.stop(now + 0.14);
-      }
-
-      /* Syntetizované jemné hlasy 8 zvířátek */
-      function playAnimalSynth(id) {
-        if (!state.soundEnabled) return;
-        const ac = ensureAudioContext();
-        if (!ac) return;
-        const now = ac.currentTime;
-
-        const playTone = (type, f1, f2, start, dur, vol, lp = 1200) => {
-          const osc = ac.createOscillator();
-          const filt = ac.createBiquadFilter();
-          const g = ac.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(f1, now + start);
-          if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(f2, now + start + dur);
-          filt.type = 'lowpass';
-          filt.frequency.value = lp;
-          g.gain.setValueAtTime(0.0001, now + start);
-          g.gain.linearRampToValueAtTime(vol, now + start + Math.min(0.04, dur * 0.25));
-          g.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
-          osc.connect(filt);
-          filt.connect(g);
-          g.connect(ac.destination);
-          osc.start(now + start);
-          osc.stop(now + start + dur + 0.02);
-        };
-
-        switch (id) {
-          case 'dog': // jemné haf-haf
-            playTone('triangle', 260, 175, 0, 0.14, 0.11, 700);
-            playTone('triangle', 290, 185, 0.2, 0.16, 0.11, 750);
-            break;
-          case 'cat': // měkké mňau
-            playTone('sine', 520, 720, 0, 0.22, 0.08, 1400);
-            playTone('sine', 720, 440, 0.22, 0.36, 0.08, 1200);
-            break;
-          case 'cow': // hluboké klidné búú
-            playTone('sawtooth', 145, 118, 0, 0.85, 0.06, 360);
-            playTone('triangle', 145, 120, 0, 0.85, 0.07, 420);
-            break;
-          case 'sheep': // jemné béé
-            playTone('triangle', 320, 300, 0, 0.14, 0.08, 850);
-            playTone('triangle', 310, 290, 0.14, 0.14, 0.08, 850);
-            playTone('triangle', 300, 275, 0.28, 0.18, 0.07, 800);
-            break;
-          case 'duck': // jemné kva-kva
-            playTone('sawtooth', 390, 310, 0, 0.14, 0.055, 950);
-            playTone('sawtooth', 410, 320, 0.22, 0.15, 0.055, 950);
-            break;
-          case 'chick': // píp-píp
-            playTone('sine', 1050, 1380, 0, 0.09, 0.06, 2200);
-            playTone('sine', 1100, 1420, 0.16, 0.09, 0.06, 2200);
-            playTone('sine', 1080, 1360, 0.32, 0.11, 0.055, 2200);
-            break;
-          case 'horse': // jemné í-háá
-            playTone('triangle', 460, 620, 0, 0.18, 0.075, 1100);
-            playTone('triangle', 580, 310, 0.2, 0.38, 0.07, 900);
-            break;
-          case 'pig': // chro-chro
-            playTone('sawtooth', 180, 130, 0, 0.12, 0.06, 420);
-            playTone('sawtooth', 195, 135, 0.18, 0.14, 0.06, 420);
-            break;
-        }
-      }
-
-      /* Český klidný hlas přes SpeechSynthesis */
-      function speakCzech(text) {
-        if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
+      async function startRawMic() {
         try {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.lang = 'cs-CZ';
-          utter.rate = 0.88;
-          utter.pitch = 1.05;
-          utter.volume = 0.85;
-          const voices = window.speechSynthesis.getVoices();
-          const cz = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('cs'));
-          if (cz) utter.voice = cz;
-          window.speechSynthesis.speak(utter);
-        } catch (e) {
-          // Tiché ignorování na zařízeních bez hlasu
-        }
-      }
-
-      /* =========================================================
-         3. SPRÁVA MIKROFONU & SPEECH RECOGNITION (iOS Safari safe)
-         ========================================================= */
-      const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-      let recognition = null;
-      let recognitionRunning = false;
-      let recognitionRestartTimer = null;
-
-      function stopGetUserMedia() {
-        if (mediaStream) {
-          mediaStream.getTracks().forEach(t => t.stop());
-          mediaStream = null;
-        }
-        analyser = null;
-        timeData = null;
-        freqData = null;
-        state.micLevel = 0;
-      }
-
-      async function startGetUserMedia() {
-        stopSpeechRecognition();
-        if (mediaStream) return true;
-        try {
-          const ac = ensureAudioContext();
+          ensureAudioContext();
+          if (mediaStream) return true;
           mediaStream = await navigator.mediaDevices.getUserMedia({
             audio: {
-              echoCancellation: true,
-              noiseSuppression: true,
-              autoGainControl: true
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false,
+              channelCount: 1
             }
           });
-          const src = ac.createMediaStreamSource(mediaStream);
-          analyser = ac.createAnalyser();
-          analyser.fftSize = 512;
-          analyser.smoothingTimeConstant = 0.72;
+          const track = mediaStream.getAudioTracks()[0];
+          state.rawSettings = track && track.getSettings ? track.getSettings() : null;
+          updateRawStatusUI();
+
+          const src = audioCtx.createMediaStreamSource(mediaStream);
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 1024;
+          analyser.smoothingTimeConstant = 0.35;
           src.connect(analyser);
-          timeData = new Uint8Array(analyser.fftSize);
           freqData = new Uint8Array(analyser.frequencyBinCount);
+          timeData = new Uint8Array(analyser.fftSize);
+          state.micEnabled = true;
+          updateMicButtonUI();
           return true;
         } catch (err) {
           state.micEnabled = false;
-          updateMicUI();
-          showToast('Mikrofon není povolen – aplikaci můžeš ovládat dotykem.', 3500);
+          updateMicButtonUI();
+          showToast('Mikrofon nebyl povolen – aplikace běží v dotykovém režimu.', 3400);
           return false;
         }
       }
 
-      function stopSpeechRecognition() {
-        clearTimeout(recognitionRestartTimer);
-        if (recognition) {
-          try {
-            recognition.onend = null;
-            recognition.onerror = null;
-            recognition.onresult = null;
-            recognition.stop();
-          } catch (e) {}
-          recognition = null;
+      function updateRawStatusUI() {
+        const box = document.getElementById('rawStatusBox');
+        if (!state.rawSettings) {
+          box.textContent = 'RAW stav mikrofonu: mikrofon zatím není připojen.';
+          return;
         }
-        recognitionRunning = false;
+        const s = state.rawSettings;
+        const fmt = v => (v === false ? 'vypnuto (RAW ✓)' : v === true ? 'zapnuto' : 'nehlášeno');
+        box.innerHTML =
+          `<strong>RAW stav mikrofonu:</strong> ` +
+          `potlačení šumu: <code>${fmt(s.noiseSuppression)}</code> · ` +
+          `echo: <code>${fmt(s.echoCancellation)}</code> · ` +
+          `AGC: <code>${fmt(s.autoGainControl)}</code>`;
       }
 
-      function startSpeechRecognition() {
-        stopGetUserMedia();
-        if (!SpeechRecognitionAPI) {
-          state.animalListenMode = 'clap';
-          updateAnimalModeUI();
-          showToast('Prohlížeč nepodporuje rozpoznávání řeči – přepnuto na Tlesknutí / Hlas.', 3600);
-          if (state.micEnabled) startGetUserMedia();
+      function avgBand(binArr, sampleRate, fftSize, fLow, fHigh) {
+        const binHz = sampleRate / fftSize;
+        const i1 = Math.max(0, Math.floor(fLow / binHz));
+        const i2 = Math.min(binArr.length - 1, Math.ceil(fHigh / binHz));
+        if (i2 <= i1) return { avg: 0, max: 0 };
+        let sum = 0;
+        let max = 0;
+        for (let i = i1; i <= i2; i++) {
+          const v = binArr[i];
+          sum += v;
+          if (v > max) max = v;
+        }
+        return { avg: sum / (i2 - i1 + 1), max };
+      }
+
+      function sampleAudioSpectrum() {
+        if (!analyser || !freqData || !timeData || !state.micEnabled || state.micPaused || isEchoMuted()) {
+          state.blowLevel *= 0.82;
+          state.voiceLevel *= 0.82;
+          return;
+        }
+        const sr = audioCtx.sampleRate || 48000;
+        analyser.getByteFrequencyData(freqData);
+        analyser.getByteTimeDomainData(timeData);
+
+        // RMS hlasitost
+        let sq = 0;
+        for (let i = 0; i < timeData.length; i++) {
+          const n = (timeData[i] - 128) / 128;
+          sq += n * n;
+        }
+        const rms = Math.sqrt(sq / timeData.length);
+
+        const subBass = avgBand(freqData, sr, 1024, 30, 180);     // tlak větru / foukání
+        const airNoise = avgBand(freqData, sr, 1024, 2200, 7500); // šum vzduchu / ššš
+        const speech = avgBand(freqData, sr, 1024, 200, 1200);    // harmonická špička hlasu
+        const voiceBand = avgBand(freqData, sr, 1024, 180, 1600);
+
+        // Poměr max/průměr v pásmu řeči (hlas má výrazné harmonické špičky, vítr je plošší)
+        const harmonicRatio = speech.avg > 2 ? speech.max / speech.avg : 1;
+        const speechPenalty = harmonicRatio > 2.3 ? Math.min(1, (harmonicRatio - 2.3) / 2.2) : 0;
+
+        // Skóre pro Vítr / Foukání (0..100)
+        const rawBlow = (subBass.avg * 0.62 + airNoise.avg * 0.72) * (1 - speechPenalty * 0.62);
+        const normBlow = Math.max(0, Math.min(100, (rawBlow / 115) * 100));
+
+        // Skóre pro Hlas / Řeč (0..100)
+        const rawVoice = rms * 165 + (voiceBand.avg / 255) * 65;
+        const normVoice = Math.max(0, Math.min(100, rawVoice));
+
+        state.blowLevel = state.blowLevel * 0.58 + normBlow * 0.42;
+        state.voiceLevel = state.voiceLevel * 0.58 + normVoice * 0.42;
+      }
+
+      /* Příjemný dřevěný dvoutón kalimby (bez robotického syntetizátoru) */
+      function playKalimbaChime(freqs = [329.63, 440.0]) {
+        const ac = ensureAudioContext();
+        if (!ac) return;
+        const now = ac.currentTime;
+        freqs.forEach((f, idx) => {
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
+          gain.gain.linearRampToValueAtTime(0.11, now + idx * 0.14 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.95);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 1.0);
+        });
+        setEchoShield(1100 + 1200);
+      }
+
+      /* 3-úrovňový audio engine pro zvířátka */
+      function playAnimalSound(id) {
+        const animal = ANIMALS.find(a => a.id === id);
+        if (!animal) return;
+
+        if (currentAudioEl) {
+          currentAudioEl.pause();
+          currentAudioEl = null;
+        }
+
+        const tryPlayUrl = (url, onFail) => {
+          const el = new Audio(url);
+          el.playsInline = true;
+          currentAudioEl = el;
+          setEchoShield(3200);
+          el.onloadedmetadata = () => {
+            if (isFinite(el.duration) && el.duration > 0) {
+              setEchoShield(el.duration * 1000 + 1200);
+            }
+          };
+          el.onerror = onFail;
+          el.play().catch(onFail);
+        };
+
+        // Priorita 1: Vlastní nahrávka / upload z IndexedDB
+        if (state.customAudioUrls[id]) {
+          tryPlayUrl(state.customAudioUrls[id], () => {
+            if (prefs.kalimbaFallback) playKalimbaChime(animal.kalimba);
+          });
           return;
         }
 
-        stopSpeechRecognition();
+        // Priorita 2: Reálné MP3 z ./sounds/<id>.mp3
+        if (state.repoAudioAvailable[id]) {
+          tryPlayUrl(`./sounds/${id}.mp3`, () => {
+            if (prefs.kalimbaFallback) playKalimbaChime(animal.kalimba);
+          });
+          return;
+        }
+
+        // Priorita 3: Jemná kalimba (pokud povolena)
+        if (prefs.kalimbaFallback) {
+          playKalimbaChime(animal.kalimba);
+        }
+      }
+
+      /* =====================================================================
+         4. VOLITELNÉ ČESKÉ ROZPOZNÁVÁNÍ ŘEČI (default vypnuto)
+         ===================================================================== */
+      const SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+      let recognition = null;
+
+      function stripDiacritics(s) {
+        return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      }
+
+      function syncSpeechRecognition() {
+        if (recognition) {
+          try { recognition.onend = null; recognition.stop(); } catch (e) {}
+          recognition = null;
+        }
+        if (!prefs.speechEnabled || !state.micEnabled || state.micPaused || state.scene !== 'animals') return;
+        if (!SpeechAPI) {
+          showToast('Prohlížeč nepodporuje české rozpoznávání řeči.', 3200);
+          return;
+        }
         try {
-          recognition = new SpeechRecognitionAPI();
+          recognition = new SpeechAPI();
           recognition.lang = 'cs-CZ';
           recognition.continuous = true;
           recognition.interimResults = true;
-          recognition.maxAlternatives = 3;
-
-          recognition.onstart = () => {
-            recognitionRunning = true;
-            heardBadge.textContent = 'Poslouchám zvířátka...';
-          };
-
-          recognition.onresult = (event) => {
+          recognition.onresult = (ev) => {
             if (isEchoMuted()) return;
-            let transcript = '';
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-              transcript += ' ' + event.results[i][0].transcript;
+            let text = '';
+            for (let i = ev.resultIndex; i < ev.results.length; i++) {
+              text += ' ' + ev.results[i][0].transcript;
             }
-            const clean = transcript.trim();
-            if (!clean) return;
-            heardBadge.textContent = 'Slyším: ' + clean;
-            const matched = matchAnimalFromSpeech(clean);
-            if (matched) {
-              triggerAnimal(matched);
-            }
-          };
-
-          recognition.onerror = (event) => {
-            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-              state.animalListenMode = 'clap';
-              updateAnimalModeUI();
-              showToast('Rozpoznávání řeči nebylo povoleno – přepínám na režim Tlesknutí.', 3500);
-              if (state.micEnabled) startGetUserMedia();
+            const clean = stripDiacritics(text);
+            for (const a of ANIMALS) {
+              if (a.keywords.some(k => clean.includes(k))) {
+                showAnimal(a.id);
+                break;
+              }
             }
           };
-
           recognition.onend = () => {
-            recognitionRunning = false;
-            // Automatický tichý restart na iOS Safari po timeoutu
-            if (state.micEnabled && state.scene === 'animals' && state.animalListenMode === 'speech') {
-              clearTimeout(recognitionRestartTimer);
-              recognitionRestartTimer = setTimeout(() => {
-                if (state.micEnabled && state.scene === 'animals' && state.animalListenMode === 'speech') {
-                  startSpeechRecognition();
-                }
-              }, 350);
+            if (prefs.speechEnabled && state.micEnabled && !state.micPaused && state.scene === 'animals') {
+              setTimeout(syncSpeechRecognition, 400);
             }
           };
-
           recognition.start();
-        } catch (e) {
-          state.animalListenMode = 'clap';
-          updateAnimalModeUI();
-          if (state.micEnabled) startGetUserMedia();
-        }
+        } catch (e) {}
       }
 
-      async function syncAudioMode() {
-        if (!state.micEnabled) {
-          stopGetUserMedia();
-          stopSpeechRecognition();
-          heardBadge.textContent = 'Dotykový režim';
-          return;
-        }
+      /* =====================================================================
+         5. SCÉNA 1: PAMPELIŠKA & DŘEVĚNÝ VĚTRNÍK
+         ===================================================================== */
+      const canvas = document.getElementById('sceneCanvas');
+      const ctx = canvas.getContext('2d');
 
-        if (state.scene === 'animals' && state.animalListenMode === 'speech') {
-          startSpeechRecognition();
-        } else {
-          const ok = await startGetUserMedia();
-          if (ok) {
-            heardBadge.textContent = state.scene === 'dandelion'
-              ? 'Foukni do mikrofonu'
-              : state.scene === 'tractor'
-                ? 'Dělej „brm-brm“'
-                : 'Tleskni nebo zavolej';
-          }
-        }
-      }
-
-      function sampleMic() {
-        if (!analyser || !timeData || !freqData) {
-          state.micLevel *= 0.85;
-          return;
-        }
-        analyser.getByteTimeDomainData(timeData);
-        let sumSq = 0;
-        for (let i = 0; i < timeData.length; i++) {
-          const v = (timeData[i] - 128) / 128;
-          sumSq += v * v;
-        }
-        const rms = Math.sqrt(sumSq / timeData.length);
-        state.micLevel = state.micLevel * 0.65 + rms * 1.6 * 0.35;
-
-        // Jednoduchý frekvenční centroid pro heuristiku zvířátek v offline režimu
-        analyser.getByteFrequencyData(freqData);
-        let weighted = 0;
-        let total = 0;
-        for (let i = 2; i < 90; i++) {
-          weighted += i * freqData[i];
-          total += freqData[i];
-        }
-        state.micFreqCentroid = total > 10 ? (weighted / total) / 90 : 0.4;
-      }
-
-      /* =========================================================
-         4. SCÉNA 1: PAMPELIŠKA & DŘEVĚNÝ VĚTRNÍK
-         ========================================================= */
       const dandelion = {
         seeds: [],
         windPower: 0,
+        grassJitter: 0,
         pinwheelAngle: 0,
         pinwheelVel: 0.008,
+        bloom: 1,
         regrowTimer: 0,
-        bloomScale: 1,
         clouds: [
-          { x: 0.15, y: 0.18, s: 1.0, v: 0.007 },
-          { x: 0.55, y: 0.13, s: 1.25, v: 0.005 },
-          { x: 0.85, y: 0.22, s: 0.85, v: 0.009 }
-        ],
-        chimeCooldown: 0
+          { x: 0.16, y: 0.17, s: 1.0, v: 0.006 },
+          { x: 0.56, y: 0.13, s: 1.2, v: 0.004 },
+          { x: 0.84, y: 0.21, s: 0.85, v: 0.007 }
+        ]
       };
 
-      const PENTATONIC = [392.0, 440.0, 523.25, 587.33, 659.25];
-
-      function initDandelionSeeds() {
+      function initSeeds() {
         dandelion.seeds = [];
-        const count = 36;
-        for (let i = 0; i < count; i++) {
-          const ring = i < 14 ? 0.55 : 1.0;
-          const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.18;
+        const total = 42;
+        for (let i = 0; i < total; i++) {
+          const ring = i < 14 ? 0.55 : i < 28 ? 0.85 : 1.08;
+          const angle = (i / total) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
           dandelion.seeds.push({
-            angle,
-            ring,
-            detached: false,
-            x: 0,
-            y: 0,
-            vx: 0,
-            vy: 0,
-            rot: angle,
-            vrot: 0,
-            alpha: 1,
-            swayPhase: Math.random() * Math.PI * 2
+            angle, ring, detached: false,
+            x: 0, y: 0, vx: 0, vy: 0, rot: angle, vrot: 0, alpha: 1,
+            phase: Math.random() * Math.PI * 2
           });
         }
-        dandelion.bloomScale = 0.05;
+        dandelion.bloom = 0.06;
         dandelion.regrowTimer = 0;
       }
-      initDandelionSeeds();
+      initSeeds();
 
       function updateDandelion(dt) {
-        const threshold = getThreshold();
-        const blowing = state.touchActive || (state.micEnabled && !isEchoMuted() && state.micLevel > threshold);
-        const inputForce = state.touchActive
-          ? 0.85
-          : blowing
-            ? Math.min(1, (state.micLevel - threshold) / (0.35 + threshold) * 1.8 + 0.35)
-            : 0;
+        let targetWind = 0;
+        if (state.touchActive) {
+          targetWind = 0.88;
+        } else if (state.micEnabled && !state.micPaused && !isEchoMuted()) {
+          if (prefs.dandelionMode === 'smart') {
+            if (state.blowLevel >= prefs.blowThreshold) {
+              targetWind = Math.min(1, (state.blowLevel - prefs.blowThreshold) / 48 + 0.3);
+            } else if (state.voiceLevel >= prefs.voiceThreshold) {
+              // Při běžném mluvení jen jemné zachvění trávy, neodlétají semínka
+              dandelion.grassJitter = Math.min(0.4, (state.voiceLevel - prefs.voiceThreshold) / 90);
+            }
+          } else {
+            const combined = Math.max(state.blowLevel, state.voiceLevel * 0.92);
+            const thr = Math.min(prefs.blowThreshold, prefs.voiceThreshold);
+            if (combined >= thr) {
+              targetWind = Math.min(1, (combined - thr) / 48 + 0.28);
+            }
+          }
+        }
+        dandelion.grassJitter *= Math.pow(0.9, dt * 60);
+        dandelion.windPower += (targetWind - dandelion.windPower) * Math.min(1, dt * 4.2);
 
-        dandelion.windPower += (inputForce - dandelion.windPower) * Math.min(1, dt * 4.5);
-        setWindAudio(dandelion.windPower);
-
-        // Větrník se setrvačností
-        dandelion.pinwheelVel += (0.008 + dandelion.windPower * 0.22 - dandelion.pinwheelVel) * Math.min(1, dt * 3.0);
+        dandelion.pinwheelVel += (0.006 + dandelion.windPower * 0.24 - dandelion.pinwheelVel) * Math.min(1, dt * 2.8);
         dandelion.pinwheelAngle += dandelion.pinwheelVel * dt * 60;
 
-        // Rozkvétání
-        if (dandelion.bloomScale < 1) {
-          dandelion.bloomScale = Math.min(1, dandelion.bloomScale + dt * 0.65);
-        }
+        if (dandelion.bloom < 1) dandelion.bloom = Math.min(1, dandelion.bloom + dt * 0.65);
 
-        // Mraky
         dandelion.clouds.forEach(c => {
-          c.x += (c.v + dandelion.windPower * 0.025) * dt;
+          c.x += (c.v + dandelion.windPower * 0.028) * dt;
           if (c.x > 1.2) c.x = -0.2;
         });
 
-        const w = state.width;
-        const h = state.height;
-        const headX = w * 0.35 + Math.sin(state.time * 1.1) * 6 + dandelion.windPower * 22;
-        const headY = h * 0.52;
-        const headR = Math.min(w, h) * 0.115 * dandelion.bloomScale;
+        const w = state.width, h = state.height;
+        const headX = w * 0.36 + Math.sin(state.time * 1.1) * 5 + (dandelion.windPower + dandelion.grassJitter * 0.3) * 20;
+        const headY = h * 0.50;
+        const headR = Math.min(w, h) * 0.115 * dandelion.bloom;
 
-        let attachedCount = 0;
-        dandelion.chimeCooldown = Math.max(0, dandelion.chimeCooldown - dt);
-
+        let attached = 0;
         dandelion.seeds.forEach(s => {
           if (!s.detached) {
-            attachedCount++;
+            attached++;
             s.x = headX + Math.cos(s.angle) * headR * s.ring;
             s.y = headY + Math.sin(s.angle) * headR * s.ring;
             s.rot = s.angle;
-
-            // Postupné uvolňování chmýříček při foukání
-            if (dandelion.windPower > 0.22 && dandelion.bloomScale > 0.9) {
-              if (Math.random() < dandelion.windPower * dt * 2.1) {
+            if (dandelion.windPower > 0.24 && dandelion.bloom > 0.92) {
+              if (Math.random() < dandelion.windPower * dt * 2.2) {
                 s.detached = true;
-                s.vx = 55 + Math.random() * 85 + dandelion.windPower * 70;
-                s.vy = -25 - Math.random() * 55;
-                s.vrot = (Math.random() - 0.5) * 1.4;
-                if (dandelion.chimeCooldown <= 0) {
-                  const note = PENTATONIC[Math.floor(Math.random() * PENTATONIC.length)];
-                  playWoodChime(note, 0.055);
-                  dandelion.chimeCooldown = 0.28;
-                }
+                s.vx = 65 + Math.random() * 90 + dandelion.windPower * 75;
+                s.vy = -28 - Math.random() * 52;
+                s.vrot = (Math.random() - 0.5) * 1.2;
               }
             }
           } else {
-            s.swayPhase += dt * 2.2;
-            s.vx += (dandelion.windPower * 45) * dt;
+            s.phase += dt * 2.3;
+            s.vx += dandelion.windPower * 40 * dt;
             s.x += s.vx * dt;
-            s.y += (s.vy + Math.sin(s.swayPhase) * 26) * dt;
+            s.y += (s.vy + Math.sin(s.phase) * 24) * dt;
             s.vy *= Math.pow(0.96, dt * 60);
             s.rot += s.vrot * dt;
-            if (s.x > w + 60 || s.y < -60) {
-              s.alpha = Math.max(0, s.alpha - dt * 0.8);
-            }
+            if (s.x > w + 60 || s.y < -60) s.alpha = Math.max(0, s.alpha - dt * 0.9);
           }
         });
 
-        if (attachedCount === 0) {
+        if (attached === 0) {
           dandelion.regrowTimer += dt;
-          if (dandelion.regrowTimer >= 3.5) {
-            initDandelionSeeds();
-          }
+          if (dandelion.regrowTimer >= 3.0) initSeeds();
         }
       }
 
       function drawDandelion() {
-        const w = state.width;
-        const h = state.height;
-
-        // Obloha
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
-        skyGrad.addColorStop(0, PALETTE.skyTop);
-        skyGrad.addColorStop(1, PALETTE.sky);
-        ctx.fillStyle = skyGrad;
+        const w = state.width, h = state.height;
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#ece4d5');
+        bg.addColorStop(1, '#f6f1e7');
+        ctx.fillStyle = bg;
         ctx.fillRect(0, 0, w, h);
 
-        // Teplé tlumené slunce
         ctx.fillStyle = 'rgba(226, 184, 107, 0.45)';
         ctx.beginPath();
-        ctx.arc(w * 0.84, h * 0.19, Math.min(w, h) * 0.095, 0, Math.PI * 2);
+        ctx.arc(w * 0.84, h * 0.19, Math.min(w, h) * 0.09, 0, Math.PI * 2);
         ctx.fill();
 
-        // Mraky
-        dandelion.clouds.forEach(c => drawSoftCloud(c.x * w, c.y * h, Math.min(w, h) * 0.06 * c.s));
+        dandelion.clouds.forEach(c => drawCloud(c.x * w, c.y * h, Math.min(w, h) * 0.055 * c.s));
 
-        // Zadní kopec
-        ctx.fillStyle = PALETTE.sageLight;
+        ctx.fillStyle = '#b4c6a8';
         ctx.beginPath();
-        ctx.moveTo(0, h * 0.78);
-        ctx.quadraticCurveTo(w * 0.3, h * 0.66, w * 0.62, h * 0.76);
-        ctx.quadraticCurveTo(w * 0.85, h * 0.82, w, h * 0.72);
-        ctx.lineTo(w, h);
-        ctx.lineTo(0, h);
-        ctx.closePath();
+        ctx.moveTo(0, h * 0.77);
+        ctx.quadraticCurveTo(w * 0.3, h * 0.65, w * 0.62, h * 0.75);
+        ctx.quadraticCurveTo(w * 0.86, h * 0.82, w, h * 0.71);
+        ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
         ctx.fill();
 
-        // Přední louka
-        ctx.fillStyle = PALETTE.sage;
+        ctx.fillStyle = '#9fb592';
         ctx.beginPath();
-        ctx.moveTo(0, h * 0.82);
-        ctx.quadraticCurveTo(w * 0.5, h * 0.74, w, h * 0.83);
-        ctx.lineTo(w, h);
-        ctx.lineTo(0, h);
-        ctx.closePath();
+        ctx.moveTo(0, h * 0.81);
+        ctx.quadraticCurveTo(w * 0.5, h * 0.73, w, h * 0.82);
+        ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
         ctx.fill();
 
-        // Jemně se vlnící stébla trávy
-        ctx.strokeStyle = PALETTE.sageDark;
+        // Tráva
+        ctx.strokeStyle = '#849f77';
         ctx.lineWidth = 3;
         ctx.lineCap = 'round';
-        const grassCount = 26;
-        for (let i = 0; i < grassCount; i++) {
-          const gx = (i + 0.5) * (w / grassCount);
-          const gy = h * 0.86 + Math.sin(i * 1.7) * (h * 0.04);
-          const lean = Math.sin(state.time * 1.6 + i) * 6 + dandelion.windPower * 28;
+        const blades = 28;
+        for (let i = 0; i < blades; i++) {
+          const gx = (i + 0.5) * (w / blades);
+          const gy = h * 0.87 + Math.sin(i * 1.9) * (h * 0.035);
+          const lean = Math.sin(state.time * 1.5 + i) * 5 + (dandelion.windPower * 28 + dandelion.grassJitter * 10);
           ctx.beginPath();
           ctx.moveTo(gx, gy);
           ctx.quadraticCurveTo(gx + lean * 0.5, gy - 18, gx + lean, gy - 32 - (i % 3) * 8);
           ctx.stroke();
         }
 
-        // Dřevěný větrník vpravo
-        const pwX = w * 0.72;
-        const pwBaseY = h * 0.85;
-        const pwTopY = h * 0.48;
-        ctx.strokeStyle = PALETTE.wood;
+        // Dřevěný větrník
+        const px = w * 0.73, py = h * 0.46;
+        ctx.strokeStyle = '#8d6e53';
         ctx.lineWidth = Math.max(6, Math.min(w, h) * 0.014);
         ctx.beginPath();
-        ctx.moveTo(pwX, pwBaseY);
-        ctx.lineTo(pwX, pwTopY);
-        ctx.stroke();
+        ctx.moveTo(px, h * 0.86); ctx.lineTo(px, py); ctx.stroke();
 
-        // Lopatky větrníku
-        const bladeR = Math.min(w, h) * 0.135;
-        const bladeColors = [PALETTE.terracotta, PALETTE.ochre, PALETTE.blueGray, PALETTE.sageDark];
+        const br = Math.min(w, h) * 0.135;
+        const colors = ['#c97b63', '#e2b86b', '#bed1d4', '#849f77'];
         ctx.save();
-        ctx.translate(pwX, pwTopY);
+        ctx.translate(px, py);
         ctx.rotate(dandelion.pinwheelAngle);
         for (let i = 0; i < 4; i++) {
           ctx.save();
           ctx.rotate((i * Math.PI) / 2);
-          ctx.fillStyle = bladeColors[i];
+          ctx.fillStyle = colors[i];
           ctx.beginPath();
           ctx.moveTo(0, 0);
-          ctx.quadraticCurveTo(bladeR * 0.45, -bladeR * 0.42, bladeR, -bladeR * 0.12);
-          ctx.quadraticCurveTo(bladeR * 0.75, bladeR * 0.25, 0, 0);
+          ctx.quadraticCurveTo(br * 0.46, -br * 0.42, br, -br * 0.12);
+          ctx.quadraticCurveTo(br * 0.74, br * 0.24, 0, 0);
           ctx.fill();
           ctx.restore();
         }
-        // Dřevěný střed
-        ctx.fillStyle = PALETTE.woodDark;
-        ctx.beginPath();
-        ctx.arc(0, 0, Math.max(7, bladeR * 0.12), 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = '#6d523c';
+        ctx.beginPath(); ctx.arc(0, 0, Math.max(7, br * 0.12), 0, Math.PI * 2); ctx.fill();
         ctx.restore();
 
         // Stonek pampelišky
-        const baseX = w * 0.34;
-        const baseY = h * 0.89;
-        const headX = w * 0.35 + Math.sin(state.time * 1.1) * 6 + dandelion.windPower * 22;
-        const headY = h * 0.52;
-        ctx.strokeStyle = PALETTE.sageDark;
+        const bx = w * 0.35, by = h * 0.90;
+        const hx = w * 0.36 + Math.sin(state.time * 1.1) * 5 + (dandelion.windPower + dandelion.grassJitter * 0.3) * 20;
+        const hy = h * 0.50;
+        ctx.strokeStyle = '#849f77';
         ctx.lineWidth = Math.max(5, Math.min(w, h) * 0.012);
         ctx.beginPath();
-        ctx.moveTo(baseX, baseY);
-        ctx.quadraticCurveTo(baseX - 8, (baseY + headY) * 0.5, headX, headY);
+        ctx.moveTo(bx, by);
+        ctx.quadraticCurveTo(bx - 10, (by + hy) * 0.5, hx, hy);
         ctx.stroke();
 
-        // Lístky u paty pampelišky
-        ctx.fillStyle = PALETTE.sageDark;
-        ctx.beginPath();
-        ctx.ellipse(baseX - 24, baseY - 12, 26, 10, -0.4, 0, Math.PI * 2);
-        ctx.ellipse(baseX + 22, baseY - 8, 24, 9, 0.35, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = '#8d6e53';
+        ctx.beginPath(); ctx.arc(hx, hy, Math.min(w, h) * 0.025 * dandelion.bloom, 0, Math.PI * 2); ctx.fill();
 
-        // Střed pampelišky
-        ctx.fillStyle = PALETTE.wood;
-        ctx.beginPath();
-        ctx.arc(headX, headY, Math.min(w, h) * 0.028 * dandelion.bloomScale, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Chmýříčka
-        const seedLen = Math.min(w, h) * 0.042;
+        const len = Math.min(w, h) * 0.04;
         dandelion.seeds.forEach(s => {
-          if (s.alpha <= 0.01) return;
+          if (s.alpha <= 0.02) return;
           ctx.save();
           ctx.globalAlpha = s.alpha;
           ctx.translate(s.x, s.y);
           ctx.rotate(s.rot);
-
-          // Stopka chmýříčka
-          ctx.strokeStyle = 'rgba(142, 110, 83, 0.65)';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(-seedLen * 0.45, 0);
-          ctx.lineTo(seedLen * 0.45, 0);
-          ctx.stroke();
-
-          // Bílý chmýříčkový deštníček
-          ctx.strokeStyle = PALETTE.whiteSoft;
+          ctx.strokeStyle = 'rgba(141, 110, 83, 0.65)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(-len * 0.4, 0); ctx.lineTo(len * 0.45, 0); ctx.stroke();
+          ctx.strokeStyle = '#fdfbf7';
           ctx.lineWidth = 1.5;
           for (let k = -2; k <= 2; k++) {
-            ctx.beginPath();
-            ctx.moveTo(seedLen * 0.45, 0);
-            ctx.lineTo(seedLen * 0.78, k * 4.2);
-            ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(len * 0.45, 0); ctx.lineTo(len * 0.78, k * 4); ctx.stroke();
           }
-          ctx.fillStyle = 'rgba(253, 251, 247, 0.85)';
-          ctx.beginPath();
-          ctx.arc(seedLen * 0.7, 0, 5.5, 0, Math.PI * 2);
-          ctx.fill();
-
+          ctx.fillStyle = 'rgba(253, 251, 247, 0.9)';
+          ctx.beginPath(); ctx.arc(len * 0.72, 0, 5.2, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         });
       }
 
-      /* =========================================================
-         5. SCÉNA 2: VYKUKOVACÍ LOUKA – ZVÍŘÁTKA NA HLAS
-         ========================================================= */
-      const ANIMALS = [
-        { id: 'dog',   name: 'Pejsek',   voice: 'Haf, haf... pejsek',    x: 0.13, y: 0.76, keywords: ['haf','hav','af','baf','pes','pejsek','steka','vau'] },
-        { id: 'cat',   name: 'Kočička',  voice: 'Mňau... kočička',       x: 0.27, y: 0.57, keywords: ['mnau','miau','nau','kocka','kocicka','cici','cica','mnam'] },
-        { id: 'cow',   name: 'Kravička', voice: 'Búú... kravička',       x: 0.43, y: 0.66, keywords: ['bu','buu','mu','muu','krava','kravicka'] },
-        { id: 'sheep', name: 'Ovečka',   voice: 'Béé... ovečka',         x: 0.24, y: 0.82, keywords: ['be','bee','me','mee','ovce','ovecka','beranek'] },
-        { id: 'duck',  name: 'Kachnička',voice: 'Kva, kva... kachnička', x: 0.77, y: 0.82, keywords: ['kva','kvak','kac','kacka','kachna','kachnicka','gaga','zaba'] },
-        { id: 'chick', name: 'Kuřátko',  voice: 'Píp, píp... kuřátko',   x: 0.86, y: 0.52, keywords: ['pi','pip','pipi','cip','ptacek','kure','kuratko'] },
-        { id: 'horse', name: 'Koník',    voice: 'Í-háá... koník',        x: 0.59, y: 0.68, keywords: ['iha','ihaa','hyje','hije','kun','konik'] },
-        { id: 'pig',   name: 'Prasátko', voice: 'Chro, chro... prasátko',x: 0.66, y: 0.81, keywords: ['chro','kro','oink','prase','prasatko'] }
-      ];
+      /* =====================================================================
+         6. SCÉNA 2: VYKUKOVACÍ LOUKA (8 zvířátek)
+         ===================================================================== */
+      const animalPopup = document.getElementById('animalPopup');
+      const animalFrame = document.getElementById('animalFrame');
+      const animalCaption = document.getElementById('animalCaption');
 
-      const animalState = {
-        activeId: null,
-        progress: 0, // 0..1 vykouknutí
-        holdTimer: 0,
-        lastId: null,
-        clouds: [
-          { x: 0.2, y: 0.14, s: 1.0, v: 0.004 },
-          { x: 0.68, y: 0.16, s: 1.15, v: 0.003 }
-        ]
-      };
-
-      function stripDiacritics(str) {
-        return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      }
-
-      function matchAnimalFromSpeech(text) {
-        const clean = stripDiacritics(text);
-        const words = clean.split(/[^a-z0-9]+/).filter(Boolean);
-        for (const a of ANIMALS) {
-          for (const kw of a.keywords) {
-            if (words.some(w => w === kw || w.startsWith(kw) || (kw.length >= 3 && w.includes(kw)))) {
-              return a.id;
-            }
-          }
+      function getAnimalVisualHtml(id) {
+        if (state.customPhotoUrls[id]) {
+          return `<img src="${state.customPhotoUrls[id]}" alt="">`;
         }
-        return null;
+        if (state.repoPhotoUrls[id]) {
+          return `<img src="${state.repoPhotoUrls[id]}" alt="">`;
+        }
+        return getAnimalSvg(id);
       }
 
-      function pickAnimalByFrequency() {
-        const c = state.micFreqCentroid;
-        let pool;
-        if (c < 0.28) pool = ['cow', 'pig', 'horse'];
-        else if (c > 0.52) pool = ['chick', 'cat', 'duck'];
-        else pool = ['dog', 'sheep', 'duck', 'horse'];
-        const filtered = pool.filter(id => id !== animalState.lastId);
-        const list = filtered.length ? filtered : ANIMALS.map(a => a.id);
-        return list[Math.floor(Math.random() * list.length)];
+      function showAnimal(id) {
+        const a = ANIMALS.find(item => item.id === id);
+        if (!a) return;
+        state.activeAnimalId = id;
+        state.lastAnimalId = id;
+        animalFrame.innerHTML = getAnimalVisualHtml(id);
+        animalCaption.textContent = `${a.name} · ${a.soundText}`;
+        animalPopup.style.left = (a.x * 100) + '%';
+        animalPopup.style.top = (a.y * 100) + '%';
+        animalPopup.classList.add('visible');
+
+        playAnimalSound(id);
+
+        clearTimeout(state.animalHideTimer);
+        state.animalHideTimer = setTimeout(() => {
+          animalPopup.classList.remove('visible');
+          state.activeAnimalId = null;
+        }, 3500);
       }
 
-      function triggerAnimal(id) {
-        const animal = ANIMALS.find(a => a.id === id);
-        if (!animal) return;
-        animalState.activeId = id;
-        animalState.lastId = id;
-        animalState.holdTimer = 4.6;
-        triggerEchoSuppression(2400);
-        playAnimalSynth(id);
-        setTimeout(() => {
-          if (state.scene === 'animals') speakCzech(animal.voice);
-        }, 550);
+      function pickRandomAnimal() {
+        const list = ANIMALS.filter(a => a.id !== state.lastAnimalId);
+        return list[Math.floor(Math.random() * list.length)].id;
       }
 
       function updateAnimals(dt) {
-        animalState.clouds.forEach(c => {
-          c.x += c.v * dt;
-          if (c.x > 1.18) c.x = -0.18;
-        });
-
-        // Režim Tlesknutí / Jakýkoliv hlas (offline Web Audio)
-        if (state.micEnabled && state.animalListenMode === 'clap' && !isEchoMuted()) {
-          state.micPeakCooldown = Math.max(0, state.micPeakCooldown - dt);
-          if (state.micLevel > getThreshold() && state.micPeakCooldown <= 0) {
-            state.micPeakCooldown = 2.6;
-            triggerAnimal(pickAnimalByFrequency());
-          }
-        }
-
-        if (animalState.activeId) {
-          if (animalState.holdTimer > 0) {
-            animalState.progress = Math.min(1, animalState.progress + dt * 2.2);
-            animalState.holdTimer -= dt;
-          } else {
-            animalState.progress = Math.max(0, animalState.progress - dt * 1.6);
-            if (animalState.progress <= 0.001) {
-              animalState.activeId = null;
-            }
+        if (state.micEnabled && !state.micPaused && !isEchoMuted()) {
+          state.clapCooldown = Math.max(0, state.clapCooldown - dt);
+          if (state.voiceLevel >= prefs.voiceThreshold && state.clapCooldown <= 0) {
+            state.clapCooldown = 2.8;
+            showAnimal(pickRandomAnimal());
           }
         }
       }
 
-      function drawAnimalsScene() {
-        const w = state.width;
-        const h = state.height;
-
-        // Obloha
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
-        skyGrad.addColorStop(0, PALETTE.skyTop);
-        skyGrad.addColorStop(1, PALETTE.sky);
-        ctx.fillStyle = skyGrad;
-        ctx.fillRect(0, 0, w, h);
-
-        // Mraky
-        animalState.clouds.forEach(c => drawSoftCloud(c.x * w, c.y * h, Math.min(w, h) * 0.055 * c.s));
-
-        // Vzdálené kopce
-        ctx.fillStyle = PALETTE.sageLight;
-        ctx.beginPath();
-        ctx.moveTo(0, h * 0.72);
-        ctx.quadraticCurveTo(w * 0.25, h * 0.56, w * 0.55, h * 0.68);
-        ctx.quadraticCurveTo(w * 0.82, h * 0.76, w, h * 0.64);
-        ctx.lineTo(w, h);
-        ctx.lineTo(0, h);
-        ctx.closePath();
-        ctx.fill();
-
-        // Stodola (terakota + dřevo)
-        const bx = w * 0.34;
-        const by = h * 0.44;
-        const bw = w * 0.22;
-        const bh = h * 0.28;
-        ctx.fillStyle = PALETTE.terracotta;
-        ctx.fillRect(bx, by + bh * 0.3, bw, bh * 0.7);
-        // Střecha
-        ctx.fillStyle = PALETTE.terracottaDark;
-        ctx.beginPath();
-        ctx.moveTo(bx - bw * 0.08, by + bh * 0.34);
-        ctx.lineTo(bx + bw * 0.5, by);
-        ctx.lineTo(bx + bw * 1.08, by + bh * 0.34);
-        ctx.closePath();
-        ctx.fill();
-        // Vrata stodoly (tmavší otvor pro kravičku)
-        ctx.fillStyle = '#5B4638';
-        ctx.beginPath();
-        ctx.roundRect(bx + bw * 0.3, by + bh * 0.48, bw * 0.4, bh * 0.52, [10, 10, 0, 0]);
-        ctx.fill();
-
-        // Strom vpravo (úkryt kuřátka)
-        const tx = w * 0.86;
-        const ty = h * 0.44;
-        ctx.fillStyle = PALETTE.wood;
-        ctx.fillRect(tx - 10, ty + 20, 20, h * 0.28);
-        ctx.fillStyle = PALETTE.sageDark;
-        ctx.beginPath();
-        ctx.arc(tx, ty + 10, Math.min(w, h) * 0.11, 0, Math.PI * 2);
-        ctx.arc(tx - 35, ty + 28, Math.min(w, h) * 0.075, 0, Math.PI * 2);
-        ctx.arc(tx + 35, ty + 28, Math.min(w, h) * 0.075, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Hlavní louka
-        ctx.fillStyle = PALETTE.sage;
-        ctx.beginPath();
-        ctx.moveTo(0, h * 0.74);
-        ctx.quadraticCurveTo(w * 0.45, h * 0.67, w, h * 0.75);
-        ctx.lineTo(w, h);
-        ctx.lineTo(0, h);
-        ctx.closePath();
-        ctx.fill();
-
-        // Rybníček vpravo dole (úkryt kachničky)
-        ctx.fillStyle = PALETTE.blueGray;
-        ctx.beginPath();
-        ctx.ellipse(w * 0.77, h * 0.86, w * 0.16, h * 0.09, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Vykreslení vykukujícího zvířátka (před předními keři)
-        if (animalState.activeId && animalState.progress > 0.01) {
-          const a = ANIMALS.find(item => item.id === animalState.activeId);
-          if (a) {
-            const ease = 1 - Math.pow(1 - animalState.progress, 3);
-            const scale = Math.min(w, h) * 0.00145;
-            const ax = a.x * w;
-            const ay = a.y * h - ease * (58 * scale);
-            const breath = Math.sin(state.time * 3.2) * 0.03;
-            ctx.save();
-            ctx.translate(ax, ay);
-            ctx.scale(scale * (1 + breath), scale * (1 - breath * 0.6));
-            drawMontessoriAnimal(a.id);
-            ctx.restore();
-          }
-        }
-
-        // Přední keře a rákosí (zakrývají spodní část úkrytů)
-        drawBush(w * 0.13, h * 0.81, Math.min(w, h) * 0.09, PALETTE.sageDark);
-        drawBush(w * 0.24, h * 0.87, Math.min(w, h) * 0.085, '#6F886B');
-        drawBush(w * 0.66, h * 0.86, Math.min(w, h) * 0.085, PALETTE.sageDark);
-
-        // Rákosí u rybníčku
-        ctx.strokeStyle = PALETTE.wood;
-        ctx.lineWidth = 3;
-        for (let i = -2; i <= 2; i++) {
-          const rx = w * 0.86 + i * 10;
-          const ry = h * 0.89;
-          ctx.beginPath();
-          ctx.moveTo(rx, ry);
-          ctx.lineTo(rx + Math.sin(state.time + i) * 4, ry - 44);
-          ctx.stroke();
-        }
-      }
-
-      function drawBush(x, y, r, color) {
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(x, y, r, Math.PI, 0);
-        ctx.arc(x - r * 0.65, y + r * 0.12, r * 0.72, Math.PI, 0);
-        ctx.arc(x + r * 0.65, y + r * 0.12, r * 0.72, Math.PI, 0);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      /* Kresba 8 klidných Montessori zvířátek */
-      function drawMontessoriAnimal(id) {
-        const earWiggle = Math.sin(state.time * 5) * 0.08;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-
-        const drawEyes = (sep = 16, y = -6) => {
-          ctx.fillStyle = PALETTE.brown;
-          ctx.beginPath();
-          ctx.arc(-sep, y, 4.2, 0, Math.PI * 2);
-          ctx.arc(sep, y, 4.2, 0, Math.PI * 2);
-          ctx.fill();
-        };
-
-        if (id === 'dog') {
-          // Uši
-          ctx.fillStyle = PALETTE.woodDark;
-          ctx.save(); ctx.translate(-34, -14); ctx.rotate(-0.2 + earWiggle);
-          ctx.beginPath(); ctx.ellipse(0, 14, 12, 24, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-          ctx.save(); ctx.translate(34, -14); ctx.rotate(0.2 - earWiggle);
-          ctx.beginPath(); ctx.ellipse(0, 14, 12, 24, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-          // Hlava
-          ctx.fillStyle = PALETTE.ochre;
-          ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.fill();
-          // Čumáček
-          ctx.fillStyle = PALETTE.cream;
-          ctx.beginPath(); ctx.ellipse(0, 14, 18, 13, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = PALETTE.brown;
-          ctx.beginPath(); ctx.ellipse(0, 9, 8, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-          drawEyes(16, -8);
-        } else if (id === 'cat') {
-          // Uši
-          ctx.fillStyle = PALETTE.terracotta;
-          ctx.beginPath();
-          ctx.moveTo(-34, -14); ctx.lineTo(-26, -50); ctx.lineTo(-4, -32); ctx.closePath(); ctx.fill();
-          ctx.beginPath();
-          ctx.moveTo(34, -14); ctx.lineTo(26, -50); ctx.lineTo(4, -32); ctx.closePath(); ctx.fill();
-          // Hlava
-          ctx.fillStyle = PALETTE.terracotta;
-          ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); ctx.fill();
-          // Nosík a vousky
-          ctx.fillStyle = '#F2C6B6';
-          ctx.beginPath(); ctx.arc(0, 8, 5, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = PALETTE.brown; ctx.lineWidth = 2;
-          [-1, 1].forEach(dir => {
-            ctx.beginPath(); ctx.moveTo(dir * 16, 8); ctx.lineTo(dir * 42, 4); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(dir * 16, 14); ctx.lineTo(dir * 42, 16); ctx.stroke();
-          });
-          drawEyes(15, -6);
-        } else if (id === 'cow') {
-          // Růžky & uši
-          ctx.fillStyle = PALETTE.ochre;
-          ctx.beginPath(); ctx.ellipse(-26, -38, 7, 13, -0.4, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(26, -38, 7, 13, 0.4, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = PALETTE.brown;
-          ctx.beginPath(); ctx.ellipse(-44, -18, 14, 8, -0.3 + earWiggle, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(44, -18, 14, 8, 0.3 - earWiggle, 0, Math.PI * 2); ctx.fill();
-          // Hlava + flek
-          ctx.fillStyle = PALETTE.cream;
-          ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = PALETTE.brown;
-          ctx.beginPath(); ctx.arc(-18, -16, 16, 0, Math.PI * 2); ctx.fill();
-          // Růžový čumák
-          ctx.fillStyle = '#E6B8A2';
-          ctx.beginPath(); ctx.ellipse(0, 18, 28, 18, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = PALETTE.brown;
-          ctx.beginPath(); ctx.arc(-10, 16, 3.2, 0, Math.PI * 2); ctx.arc(10, 16, 3.2, 0, Math.PI * 2); ctx.fill();
-          drawEyes(16, -8);
-        } else if (id === 'sheep') {
-          // Chlupatá vlna
-          ctx.fillStyle = PALETTE.whiteSoft;
-          for (let i = 0; i < 8; i++) {
-            const a = (i / 8) * Math.PI * 2;
-            ctx.beginPath(); ctx.arc(Math.cos(a) * 32, Math.sin(a) * 28, 22, 0, Math.PI * 2); ctx.fill();
-          }
-          // Obličej
-          ctx.fillStyle = '#D9C8B4';
-          ctx.beginPath(); ctx.ellipse(0, 6, 26, 28, 0, 0, Math.PI * 2); ctx.fill();
-          drawEyes(11, 2);
-        } else if (id === 'duck') {
-          // Hlava & tělo
-          ctx.fillStyle = PALETTE.ochre;
-          ctx.beginPath(); ctx.arc(0, -10, 34, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(0, 26, 42, 24, 0, 0, Math.PI * 2); ctx.fill();
-          // Zobáček
-          ctx.fillStyle = PALETTE.terracotta;
-          ctx.beginPath(); ctx.ellipse(0, 2, 16, 8, 0, 0, Math.PI * 2); ctx.fill();
-          drawEyes(13, -15);
-        } else if (id === 'chick') {
-          ctx.fillStyle = '#EBD083';
-          ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
-          // Křidélka
-          ctx.fillStyle = PALETTE.ochre;
-          ctx.beginPath(); ctx.ellipse(-34, 6, 12, 7, -0.4 + earWiggle * 3, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(34, 6, 12, 7, 0.4 - earWiggle * 3, 0, Math.PI * 2); ctx.fill();
-          // Zobáček
-          ctx.fillStyle = PALETTE.terracotta;
-          ctx.beginPath(); ctx.moveTo(-7, 2); ctx.lineTo(7, 2); ctx.lineTo(0, 12); ctx.closePath(); ctx.fill();
-          drawEyes(12, -8);
-        } else if (id === 'horse') {
-          // Uši
-          ctx.fillStyle = PALETTE.wood;
-          ctx.beginPath(); ctx.ellipse(-22, -40, 8, 16, -0.2, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(22, -40, 8, 16, 0.2, 0, Math.PI * 2); ctx.fill();
-          // Hlava
-          ctx.fillStyle = PALETTE.wood;
-          ctx.beginPath(); ctx.ellipse(0, 4, 34, 44, 0, 0, Math.PI * 2); ctx.fill();
-          // Světlý čumák
-          ctx.fillStyle = '#D6C2AA';
-          ctx.beginPath(); ctx.ellipse(0, 24, 24, 18, 0, 0, Math.PI * 2); ctx.fill();
-          drawEyes(15, -10);
-        } else if (id === 'pig') {
-          // Uši
-          ctx.fillStyle = '#E0A899';
-          ctx.beginPath(); ctx.ellipse(-28, -28, 12, 16, -0.5, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(28, -28, 12, 16, 0.5, 0, Math.PI * 2); ctx.fill();
-          // Hlava
-          ctx.fillStyle = '#EBBAB0';
-          ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.fill();
-          // Rypáček
-          ctx.fillStyle = '#DFA093';
-          ctx.beginPath(); ctx.ellipse(0, 10, 18, 12, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = PALETTE.brown;
-          ctx.beginPath(); ctx.arc(-6, 10, 3, 0, Math.PI * 2); ctx.arc(6, 10, 3, 0, Math.PI * 2); ctx.fill();
-          drawEyes(16, -10);
-        }
-      }
-
-      /* =========================================================
-         6. SCÉNA 3: TRAKTOR NA HLAS („brm-brm“ / broukání)
-         ========================================================= */
-      const tractor = {
-        speed: 0, // 0..1
-        distance: 0,
-        wheelAngle: 0,
-        puffs: [],
-        puffTimer: 0
-      };
+      /* =====================================================================
+         7. SCÉNA 3: TRAKTOR NA HLAS („brm-brm“)
+         ===================================================================== */
+      const tractor = { speed: 0, dist: 0, wheel: 0, puffs: [], puffTimer: 0 };
 
       function updateTractor(dt) {
-        const threshold = getThreshold();
-        const driving = state.touchActive || (state.micEnabled && !isEchoMuted() && state.micLevel > threshold);
-        const targetSpeed = driving ? 1.0 : 0.0;
-
-        // Plynulé zrychlování i klidný dojezd se setrvačností
-        const accel = driving ? 2.4 : 1.4;
-        tractor.speed += (targetSpeed - tractor.speed) * Math.min(1, dt * accel);
+        const driving = state.touchActive || (state.micEnabled && !state.micPaused && !isEchoMuted() && state.voiceLevel >= prefs.voiceThreshold);
+        const target = driving ? 1 : 0;
+        tractor.speed += (target - tractor.speed) * Math.min(1, dt * (driving ? 2.4 : 1.3));
         if (tractor.speed < 0.005) tractor.speed = 0;
+        tractor.dist += tractor.speed * dt * 185;
+        tractor.wheel += tractor.speed * dt * 4.6;
 
-        tractor.distance += tractor.speed * dt * 180;
-        tractor.wheelAngle += tractor.speed * dt * 4.5;
-
-        // Jemný zvuk traktorku
-        if (tractor.speed > 0.15) {
-          tractorAudioTimer -= dt;
-          if (tractorAudioTimer <= 0) {
-            playTractorChug(tractor.speed);
-            tractorAudioTimer = 0.24 - tractor.speed * 0.08;
-          }
-        }
-
-        // Obláčky kouře z komínku
         tractor.puffTimer -= dt;
         if (tractor.speed > 0.12 && tractor.puffTimer <= 0) {
-          tractor.puffs.push({
-            x: state.width * 0.43,
-            y: state.height * 0.56,
-            r: 10,
-            alpha: 0.75
-          });
-          tractor.puffTimer = 0.32;
+          tractor.puffs.push({ x: state.width * 0.435, y: state.height * 0.56, r: 9, a: 0.78 });
+          tractor.puffTimer = 0.3;
         }
         tractor.puffs.forEach(p => {
-          p.x -= (35 + tractor.speed * 65) * dt;
-          p.y -= 32 * dt;
-          p.r += 16 * dt;
-          p.alpha -= dt * 0.42;
+          p.x -= (38 + tractor.speed * 68) * dt;
+          p.y -= 30 * dt;
+          p.r += 15 * dt;
+          p.a -= dt * 0.42;
         });
-        tractor.puffs = tractor.puffs.filter(p => p.alpha > 0.02);
+        tractor.puffs = tractor.puffs.filter(p => p.a > 0.02);
       }
 
-      function drawTractorScene() {
-        const w = state.width;
-        const h = state.height;
-        const dist = tractor.distance;
+      function drawTractor() {
+        const w = state.width, h = state.height, d = tractor.dist;
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#ece4d5'); bg.addColorStop(1, '#f6f1e7');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
 
-        // Obloha
-        const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
-        skyGrad.addColorStop(0, PALETTE.skyTop);
-        skyGrad.addColorStop(1, PALETTE.sky);
-        ctx.fillStyle = skyGrad;
-        ctx.fillRect(0, 0, w, h);
-
-        // Slunce
         ctx.fillStyle = 'rgba(226, 184, 107, 0.5)';
-        ctx.beginPath();
-        ctx.arc(w * 0.82, h * 0.18, Math.min(w, h) * 0.085, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(w * 0.82, h * 0.18, Math.min(w, h) * 0.085, 0, Math.PI * 2); ctx.fill();
 
-        // Pomalé mraky (paralaxa 0.15)
         for (let i = 0; i < 3; i++) {
-          const cx = ((i * w * 0.42 - dist * 0.15) % (w * 1.3) + w * 1.3) % (w * 1.3) - w * 0.15;
-          drawSoftCloud(cx, h * (0.14 + (i % 2) * 0.06), Math.min(w, h) * 0.055);
+          const cx = ((i * w * 0.42 - d * 0.14) % (w * 1.3) + w * 1.3) % (w * 1.3) - w * 0.15;
+          drawCloud(cx, h * (0.15 + (i % 2) * 0.06), Math.min(w, h) * 0.055);
         }
 
-        // Vzdálené kopce (paralaxa 0.3)
-        ctx.fillStyle = PALETTE.sageLight;
-        ctx.beginPath();
-        ctx.moveTo(0, h);
+        ctx.fillStyle = '#b4c6a8';
+        ctx.beginPath(); ctx.moveTo(0, h);
         for (let x = 0; x <= w + 40; x += 40) {
-          const y = h * 0.65 + Math.sin((x + dist * 0.3) * 0.0045) * 32;
-          ctx.lineTo(x, y);
+          ctx.lineTo(x, h * 0.64 + Math.sin((x + d * 0.28) * 0.0045) * 30);
         }
-        ctx.lineTo(w, h);
-        ctx.closePath();
-        ctx.fill();
+        ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
 
-        // Stromy a jabloň v pozadí (paralaxa 0.55)
-        const treeSpacing = 280;
-        const treeOffset = (dist * 0.55) % treeSpacing;
-        for (let x = -treeOffset; x < w + treeSpacing; x += treeSpacing) {
-          const ty = h * 0.66;
-          ctx.fillStyle = PALETTE.wood;
-          ctx.fillRect(x - 6, ty - 10, 12, 55);
-          ctx.fillStyle = PALETTE.sageDark;
-          ctx.beginPath();
-          ctx.arc(x, ty - 22, 34, 0, Math.PI * 2);
-          ctx.fill();
+        const spacing = 280, offset = (d * 0.52) % spacing;
+        for (let x = -offset; x < w + spacing; x += spacing) {
+          ctx.fillStyle = '#8d6e53'; ctx.fillRect(x - 6, h * 0.64, 12, 58);
+          ctx.fillStyle = '#849f77'; ctx.beginPath(); ctx.arc(x, h * 0.63, 34, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Louka
-        ctx.fillStyle = PALETTE.sage;
-        ctx.fillRect(0, h * 0.72, w, h * 0.28);
+        ctx.fillStyle = '#9fb592'; ctx.fillRect(0, h * 0.72, w, h * 0.28);
+        ctx.fillStyle = '#d9cbb8'; ctx.fillRect(0, h * 0.80, w, h * 0.20);
+        ctx.fillStyle = '#c5b49c'; ctx.fillRect(0, h * 0.80, w, 4);
 
-        // Dřevěný plot (paralaxa 0.85)
-        const fenceSpacing = 70;
-        const fenceOffset = (dist * 0.85) % fenceSpacing;
-        ctx.fillStyle = PALETTE.wood;
-        ctx.fillRect(0, h * 0.73, w, 5);
-        ctx.fillRect(0, h * 0.76, w, 5);
-        for (let x = -fenceOffset; x < w + fenceSpacing; x += fenceSpacing) {
-          ctx.fillRect(x, h * 0.71, 8, 36);
-        }
-
-        // Venkovská cesta
-        ctx.fillStyle = '#D9CBB8';
-        ctx.fillRect(0, h * 0.80, w, h * 0.20);
-        ctx.fillStyle = '#C7B69F';
-        ctx.fillRect(0, h * 0.80, w, 4);
-
-        // Obláčky kouře
         tractor.puffs.forEach(p => {
-          ctx.fillStyle = `rgba(253, 251, 247, ${p.alpha})`;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.fillStyle = `rgba(237, 241, 238, ${p.a})`;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
         });
 
-        // Traktor v popředí
-        const scale = Math.min(w, h) * 0.00165;
-        const bob = Math.sin(tractor.wheelAngle * 2) * (tractor.speed * 2.5);
+        const s = Math.min(w, h) * 0.00165;
+        const bob = Math.sin(tractor.wheel * 2) * (tractor.speed * 2.4);
         ctx.save();
         ctx.translate(w * 0.38, h * 0.79 + bob);
-        ctx.scale(scale, scale);
-
-        // Komínek
-        ctx.fillStyle = PALETTE.brown;
-        ctx.fillRect(42, -135, 16, 48);
-        ctx.fillRect(38, -140, 24, 8);
-
-        // Kapota (terakota)
-        ctx.fillStyle = PALETTE.terracotta;
-        ctx.beginPath();
-        ctx.roundRect(-10, -92, 105, 58, 12);
-        ctx.fill();
-
-        // Kabina (dřevo + okénko)
-        ctx.fillStyle = PALETTE.wood;
-        ctx.beginPath();
-        ctx.roundRect(-85, -148, 82, 114, [14, 14, 6, 6]);
-        ctx.fill();
-        ctx.fillStyle = PALETTE.blueGray;
-        ctx.beginPath();
-        ctx.roundRect(-72, -134, 56, 48, 8);
-        ctx.fill();
-        // Stříška kabiny
-        ctx.fillStyle = PALETTE.terracottaDark;
-        ctx.beginPath();
-        ctx.roundRect(-94, -158, 100, 14, 7);
-        ctx.fill();
-
-        // Zadní velké kolo
-        drawWheel(-48, -12, 46, tractor.wheelAngle);
-        // Přední menší kolo
-        drawWheel(68, 4, 30, tractor.wheelAngle * 1.45);
-
+        ctx.scale(s, s);
+        ctx.fillStyle = '#3f3831'; ctx.fillRect(42, -135, 16, 48); ctx.fillRect(38, -140, 24, 8);
+        ctx.fillStyle = '#c97b63'; ctx.beginPath(); ctx.roundRect(-10, -92, 105, 58, 12); ctx.fill();
+        ctx.fillStyle = '#8d6e53'; ctx.beginPath(); ctx.roundRect(-85, -148, 82, 114, [14, 14, 6, 6]); ctx.fill();
+        ctx.fillStyle = '#bed1d4'; ctx.beginPath(); ctx.roundRect(-72, -134, 56, 48, 8); ctx.fill();
+        ctx.fillStyle = '#a9614b'; ctx.beginPath(); ctx.roundRect(-94, -158, 100, 14, 7); ctx.fill();
+        drawWheel(-48, -12, 46, tractor.wheel);
+        drawWheel(68, 4, 30, tractor.wheel * 1.45);
         ctx.restore();
       }
 
       function drawWheel(x, y, r, angle) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(angle);
-        ctx.fillStyle = PALETTE.brown;
-        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = PALETTE.ochre;
-        ctx.beginPath(); ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = PALETTE.brown;
-        ctx.lineWidth = 4;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+        ctx.fillStyle = '#3f3831'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e2b86b'; ctx.beginPath(); ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#3f3831'; ctx.lineWidth = 4;
         for (let i = 0; i < 4; i++) {
           const a = (i * Math.PI) / 2;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55); ctx.stroke();
         }
-        ctx.fillStyle = PALETTE.woodDark;
-        ctx.beginPath(); ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#6d523c'; ctx.beginPath(); ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
 
-      function drawSoftCloud(x, y, r) {
-        ctx.fillStyle = 'rgba(253, 251, 247, 0.85)';
+      function drawCloud(x, y, r) {
+        ctx.fillStyle = 'rgba(237, 241, 238, 0.9)';
         ctx.beginPath();
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.arc(x - r * 0.85, y + r * 0.2, r * 0.72, 0, Math.PI * 2);
@@ -1770,25 +1971,291 @@
         ctx.fill();
       }
 
-      /* =========================================================
-         7. OVLÁDÁNÍ HUDU, SCÉN A HLAVNÍ SMYČKA
-         ========================================================= */
+      /* =====================================================================
+         8. RODIČOVSKÉ STUDIO (NAHRÁVÁNÍ, UPLOAD, MAZÁNÍ)
+         ===================================================================== */
+      const studioModal = document.getElementById('studioModal');
+      const animalStudioGrid = document.getElementById('animalStudioGrid');
+      const animalQuickBar = document.getElementById('animalQuickBar');
+      const audioFileInput = document.getElementById('audioFileInput');
+      const photoFileInput = document.getElementById('photoFileInput');
+      let pendingMediaAnimalId = null;
+      let activeRecorder = null;
+      let activeRecAnimalId = null;
+      let recCountdownTimer = null;
+
+      function pickRecorderMime() {
+        if (!('MediaRecorder' in window) || !MediaRecorder.isTypeSupported) return '';
+        const candidates = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
+        return candidates.find(t => MediaRecorder.isTypeSupported(t)) || '';
+      }
+
+      async function toggleRecordAnimal(id) {
+        if (activeRecorder && activeRecAnimalId === id) {
+          activeRecorder.stop();
+          return;
+        }
+        if (activeRecorder) {
+          activeRecorder.stop();
+        }
+        if (!('MediaRecorder' in window)) {
+          showToast('Nahrávání mikrofonem není v tomto prohlížeči podporováno – použij „Nahrát MP3/M4A“.', 3800);
+          return;
+        }
+        const ok = await startRawMic();
+        if (!ok || !mediaStream) return;
+
+        try {
+          const mime = pickRecorderMime();
+          const recorder = mime ? new MediaRecorder(mediaStream, { mimeType: mime }) : new MediaRecorder(mediaStream);
+          const chunks = [];
+          activeRecorder = recorder;
+          activeRecAnimalId = id;
+          setEchoShield(6000);
+
+          recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+          recorder.onstop = async () => {
+            clearInterval(recCountdownTimer);
+            activeRecorder = null;
+            activeRecAnimalId = null;
+            setEchoShield(1000);
+            const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/mp4' });
+            if (blob.size > 200) {
+              try {
+                await dbPut('audio_' + id, blob);
+                if (state.customAudioUrls[id]) URL.revokeObjectURL(state.customAudioUrls[id]);
+                state.customAudioBlobs[id] = blob;
+                state.customAudioUrls[id] = URL.createObjectURL(blob);
+                showToast('Vlastní zvuk uložen!');
+              } catch (e) {
+                showToast('Nepodařilo se uložit zvuk do prohlížeče.');
+              }
+            }
+            renderAnimalStudioGrid();
+          };
+
+          recorder.start();
+          let left = 4;
+          renderAnimalStudioGrid(left);
+          recCountdownTimer = setInterval(() => {
+            left--;
+            if (left <= 0) {
+              clearInterval(recCountdownTimer);
+              if (recorder.state === 'recording') recorder.stop();
+            } else {
+              renderAnimalStudioGrid(left);
+            }
+          }, 1000);
+        } catch (err) {
+          activeRecorder = null;
+          activeRecAnimalId = null;
+          showToast('Chyba při spuštění rekordéru – zkus nahrát soubor MP3/M4A.');
+        }
+      }
+
+      audioFileInput.addEventListener('change', async () => {
+        const file = audioFileInput.files[0];
+        audioFileInput.value = '';
+        if (!file || !pendingMediaAnimalId) return;
+        const id = pendingMediaAnimalId;
+        try {
+          await dbPut('audio_' + id, file);
+          if (state.customAudioUrls[id]) URL.revokeObjectURL(state.customAudioUrls[id]);
+          state.customAudioBlobs[id] = file;
+          state.customAudioUrls[id] = URL.createObjectURL(file);
+          showToast('Audio soubor uložen!');
+          renderAnimalStudioGrid();
+        } catch (e) {
+          showToast('Chyba při ukládání audio souboru.');
+        }
+      });
+
+      photoFileInput.addEventListener('change', () => {
+        const file = photoFileInput.files[0];
+        photoFileInput.value = '';
+        if (!file || !pendingMediaAnimalId) return;
+        const id = pendingMediaAnimalId;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = async () => {
+            const max = 800;
+            let w = img.width, h = img.height;
+            if (w > max || h > max) {
+              if (w > h) { h = Math.round(h * max / w); w = max; }
+              else { w = Math.round(w * max / h); h = max; }
+            }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            const dataUrl = c.toDataURL('image/jpeg', 0.84);
+            try {
+              await dbPut('photo_' + id, dataUrl);
+              state.customPhotoUrls[id] = dataUrl;
+              showToast('Fotka uložena!');
+              renderAnimalStudioGrid();
+            } catch (e) {
+              showToast('Chyba při ukládání fotky.');
+            }
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      function renderQuickBar() {
+        animalQuickBar.innerHTML = ANIMALS.map(a =>
+          `<button class="quick-animal-btn" data-quick-animal="${a.id}">${a.name}</button>`
+        ).join('');
+        animalQuickBar.querySelectorAll('[data-quick-animal]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            showAnimal(btn.dataset.quickAnimal);
+            resetHudTimer();
+          });
+        });
+      }
+      renderQuickBar();
+
+      function renderAnimalStudioGrid(recLeft = 4) {
+        animalStudioGrid.innerHTML = ANIMALS.map(a => {
+          const hasCustomAudio = !!state.customAudioUrls[a.id];
+          const hasRepoAudio = !!state.repoAudioAvailable[a.id];
+          const audioBadge = hasCustomAudio
+            ? `<span class="src-badge ok">🎙 Vlastní</span>`
+            : hasRepoAudio
+              ? `<span class="src-badge ok">🎵 MP3</span>`
+              : `<span class="src-badge">🔔 Kalimba</span>`;
+
+          const hasPhoto = !!(state.customPhotoUrls[a.id] || state.repoPhotoUrls[a.id]);
+          const photoBadge = hasPhoto
+            ? `<span class="src-badge ok">📷 Foto</span>`
+            : `<span class="src-badge">🎨 Ilustrace</span>`;
+
+          const isRec = activeRecAnimalId === a.id;
+
+          return `
+            <div class="animal-card">
+              <div class="animal-card-head">
+                <div class="animal-thumb">${getAnimalVisualHtml(a.id)}</div>
+                <div>
+                  <div style="font-weight:700;font-size:14px;">${a.name} · ${a.soundText}</div>
+                  <div class="badge-row">${audioBadge}${photoBadge}</div>
+                </div>
+              </div>
+              <div class="card-actions">
+                <button class="mini-btn rec ${isRec ? 'recording' : ''}" data-act="rec" data-id="${a.id}">
+                  ${isRec ? `⏹ Stop (${recLeft}s)` : 'Nahrát zvuk (4s)'}
+                </button>
+                <button class="mini-btn" data-act="up-audio" data-id="${a.id}">Nahrát MP3/M4A</button>
+                <button class="mini-btn" data-act="play" data-id="${a.id}">Přehrát</button>
+                ${hasCustomAudio ? `<button class="mini-btn danger" data-act="del-audio" data-id="${a.id}">Smazat zvuk</button>` : ''}
+                <button class="mini-btn" data-act="up-photo" data-id="${a.id}">Nahrát fotku</button>
+                ${state.customPhotoUrls[a.id] ? `<button class="mini-btn danger" data-act="del-photo" data-id="${a.id}">Smazat fotku</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        animalStudioGrid.querySelectorAll('button[data-act]').forEach(btn => {
+          const id = btn.dataset.id;
+          const act = btn.dataset.act;
+          btn.addEventListener('click', async () => {
+            if (act === 'rec') toggleRecordAnimal(id);
+            else if (act === 'play') playAnimalSound(id);
+            else if (act === 'up-audio') { pendingMediaAnimalId = id; audioFileInput.click(); }
+            else if (act === 'up-photo') { pendingMediaAnimalId = id; photoFileInput.click(); }
+            else if (act === 'del-audio') {
+              await dbDelete('audio_' + id);
+              if (state.customAudioUrls[id]) URL.revokeObjectURL(state.customAudioUrls[id]);
+              delete state.customAudioUrls[id];
+              delete state.customAudioBlobs[id];
+              showToast('Vlastní zvuk smazán.');
+              renderAnimalStudioGrid();
+            } else if (act === 'del-photo') {
+              await dbDelete('photo_' + id);
+              delete state.customPhotoUrls[id];
+              showToast('Vlastní fotka smazána.');
+              renderAnimalStudioGrid();
+            }
+          });
+        });
+      }
+
+      /* =====================================================================
+         9. UI, AUTO-HIDE HUD & HLAVNÍ SMYČKA
+         ===================================================================== */
+      const parentHud = document.getElementById('parentHud');
+      const gearBtn = document.getElementById('gearBtn');
+      const meadowSvgWrap = document.getElementById('meadowSvgWrap');
+      const windBadge = document.getElementById('windBadge');
+      const detectChip = document.getElementById('detectChip');
+      const studioDetectBadge = document.getElementById('studioDetectBadge');
+      const toastEl = document.getElementById('toast');
+
+      const blowThreshSlider = document.getElementById('blowThreshSlider');
+      const voiceThreshSlider = document.getElementById('voiceThreshSlider');
+      const blowThreshText = document.getElementById('blowThreshText');
+      const voiceThreshText = document.getElementById('voiceThreshText');
+      const blowThreshLine = document.getElementById('blowThreshLine');
+      const voiceThreshLine = document.getElementById('voiceThreshLine');
+      const blowBarFill = document.getElementById('blowBarFill');
+      const voiceBarFill = document.getElementById('voiceBarFill');
+      const blowValueLabel = document.getElementById('blowValueLabel');
+      const voiceValueLabel = document.getElementById('voiceValueLabel');
+
+      function showToast(msg, ms = 2800) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove('show'), ms);
+      }
+
+      function applyPrefsToUI() {
+        blowThreshSlider.value = prefs.blowThreshold;
+        voiceThreshSlider.value = prefs.voiceThreshold;
+        blowThreshText.textContent = prefs.blowThreshold + ' %';
+        voiceThreshText.textContent = prefs.voiceThreshold + ' %';
+        blowThreshLine.style.left = prefs.blowThreshold + '%';
+        voiceThreshLine.style.left = prefs.voiceThreshold + '%';
+        document.getElementById('btnModeSmart').classList.toggle('active', prefs.dandelionMode === 'smart');
+        document.getElementById('btnModeBoth').classList.toggle('active', prefs.dandelionMode === 'both');
+        document.getElementById('chkSpeechEnabled').checked = !!prefs.speechEnabled;
+        document.getElementById('chkKalimbaFallback').checked = !!prefs.kalimbaFallback;
+        document.getElementById('chkMicPaused').checked = !!state.micPaused;
+      }
+      applyPrefsToUI();
+
+      function updateMicButtonUI() {
+        const btn = document.getElementById('btnMuteQuick');
+        if (!state.micEnabled) {
+          btn.textContent = '🎙️ Mic: Vyp';
+          btn.classList.add('muted');
+        } else if (state.micPaused) {
+          btn.textContent = '⏸️ Mic: Pauza';
+          btn.classList.add('muted');
+        } else {
+          btn.textContent = '🎙️ Mic: Zap';
+          btn.classList.remove('muted');
+        }
+      }
+
       function showHud() {
         state.hudVisible = true;
         parentHud.classList.remove('hud-hidden');
-        hudDot.classList.remove('visible');
+        gearBtn.classList.add('hidden');
         if (state.scene === 'animals') {
-          animalHelperBar.classList.remove('hud-hidden');
-          animalHelperBar.classList.remove('scene-hidden');
+          animalQuickBar.classList.remove('scene-hidden');
+          animalQuickBar.classList.remove('hud-hidden');
         }
         resetHudTimer();
       }
 
       function hideHud() {
+        if (state.studioOpen) return;
         state.hudVisible = false;
         parentHud.classList.add('hud-hidden');
-        animalHelperBar.classList.add('hud-hidden');
-        if (state.started) hudDot.classList.add('visible');
+        animalQuickBar.classList.add('hud-hidden');
+        if (state.started) gearBtn.classList.remove('hidden');
       }
 
       function resetHudTimer() {
@@ -1796,127 +2263,128 @@
         state.hudTimer = setTimeout(hideHud, 4000);
       }
 
-      function updateMicUI() {
-        btnMicToggle.textContent = state.micEnabled ? '🎙️ Mikrofon: Zap' : '🎙️ Mikrofon: Vyp';
-        btnMicToggle.classList.toggle('mic-on', state.micEnabled);
-        btnMicToggle.classList.toggle('mic-off', !state.micEnabled);
-      }
-
-      function updateAnimalModeUI() {
-        btnModeSpeech.classList.toggle('active', state.animalListenMode === 'speech');
-        btnModeClap.classList.toggle('active', state.animalListenMode === 'clap');
-      }
-
-      function setScene(newScene) {
-        state.scene = newScene;
-        document.querySelectorAll('[data-scene]').forEach(btn => {
-          btn.classList.toggle('active', btn.dataset.scene === newScene);
-        });
-        animalModeGroup.style.display = newScene === 'animals' ? 'flex' : 'none';
-        if (newScene === 'animals') {
-          animalHelperBar.classList.remove('scene-hidden');
-          if (state.hudVisible) animalHelperBar.classList.remove('hud-hidden');
+      function setScene(s) {
+        state.scene = s;
+        document.querySelectorAll('[data-scene]').forEach(b => b.classList.toggle('active', b.dataset.scene === s));
+        meadowSvgWrap.classList.toggle('active', s === 'animals');
+        canvas.style.display = s === 'animals' ? 'none' : 'block';
+        windBadge.classList.toggle('show', s === 'dandelion' && state.started);
+        if (s !== 'animals') {
+          animalPopup.classList.remove('visible');
+          animalQuickBar.classList.add('scene-hidden');
         } else {
-          animalHelperBar.classList.add('scene-hidden');
+          animalQuickBar.classList.remove('scene-hidden');
+          if (state.hudVisible) animalQuickBar.classList.remove('hud-hidden');
         }
-        setWindAudio(0);
-        syncAudioMode();
+        syncSpeechRecognition();
         resetHudTimer();
       }
 
-      /* Události UI */
+      /* Event listenery */
       document.getElementById('btnStartMic').addEventListener('click', async () => {
         ensureAudioContext();
-        ensureWindNode();
         state.started = true;
-        state.micEnabled = true;
-        updateMicUI();
-        startOverlay.classList.add('hidden');
+        document.getElementById('startOverlay').classList.add('hidden');
+        await startRawMic();
+        setScene('dandelion');
         showHud();
-        await syncAudioMode();
       });
 
       document.getElementById('btnStartTouch').addEventListener('click', () => {
         ensureAudioContext();
-        ensureWindNode();
         state.started = true;
         state.micEnabled = false;
-        updateMicUI();
-        startOverlay.classList.add('hidden');
+        updateMicButtonUI();
+        document.getElementById('startOverlay').classList.add('hidden');
+        setScene('dandelion');
         showHud();
-        syncAudioMode();
       });
 
-      hudRevealZone.addEventListener('pointerdown', showHud);
-      hudDot.addEventListener('click', showHud);
+      gearBtn.addEventListener('click', showHud);
       parentHud.addEventListener('pointerdown', resetHudTimer);
-      animalHelperBar.addEventListener('pointerdown', resetHudTimer);
+      animalQuickBar.addEventListener('pointerdown', resetHudTimer);
 
       document.querySelectorAll('[data-scene]').forEach(btn => {
         btn.addEventListener('click', () => setScene(btn.dataset.scene));
       });
 
-      btnMicToggle.addEventListener('click', () => {
-        state.micEnabled = !state.micEnabled;
-        updateMicUI();
-        syncAudioMode();
+      document.getElementById('btnMuteQuick').addEventListener('click', async () => {
+        if (!state.micEnabled) {
+          await startRawMic();
+        } else {
+          state.micPaused = !state.micPaused;
+          document.getElementById('chkMicPaused').checked = state.micPaused;
+        }
+        updateMicButtonUI();
+        syncSpeechRecognition();
         resetHudTimer();
       });
 
-      btnSoundToggle.addEventListener('click', () => {
-        state.soundEnabled = !state.soundEnabled;
-        btnSoundToggle.classList.toggle('active', state.soundEnabled);
-        if (!state.soundEnabled) setWindAudio(0);
+      document.getElementById('btnOpenStudio').addEventListener('click', () => {
+        state.studioOpen = true;
+        clearTimeout(state.hudTimer);
+        studioModal.classList.add('open');
+        renderAnimalStudioGrid();
+      });
+
+      document.getElementById('btnCloseStudio').addEventListener('click', () => {
+        state.studioOpen = false;
+        studioModal.classList.remove('open');
         resetHudTimer();
       });
 
-      btnVoiceToggle.addEventListener('click', () => {
-        state.voiceEnabled = !state.voiceEnabled;
-        btnVoiceToggle.classList.toggle('active', state.voiceEnabled);
-        resetHudTimer();
-      });
-
-      btnModeSpeech.addEventListener('click', () => {
-        state.animalListenMode = 'speech';
-        updateAnimalModeUI();
-        syncAudioMode();
-        resetHudTimer();
-      });
-
-      btnModeClap.addEventListener('click', () => {
-        state.animalListenMode = 'clap';
-        updateAnimalModeUI();
-        syncAudioMode();
-        resetHudTimer();
-      });
-
-      sensitivitySlider.addEventListener('input', (e) => {
-        state.sensitivity = Number(e.target.value);
-        updateThresholdMarker();
-        resetHudTimer();
-      });
-
-      document.querySelectorAll('.helper-animal-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          triggerAnimal(btn.dataset.animal);
+      studioModal.addEventListener('click', (e) => {
+        if (e.target === studioModal) {
+          state.studioOpen = false;
+          studioModal.classList.remove('open');
           resetHudTimer();
+        }
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + btn.dataset.tab));
         });
       });
 
-      /* Dotykové ovládání plátna (simulace foukání / traktoru / vykouknutí zvířátka) */
-      canvas.addEventListener('pointerdown', () => {
-        if (!state.started) return;
+      blowThreshSlider.addEventListener('input', () => {
+        prefs.blowThreshold = Number(blowThreshSlider.value);
+        savePrefs(); applyPrefsToUI();
+      });
+      voiceThreshSlider.addEventListener('input', () => {
+        prefs.voiceThreshold = Number(voiceThreshSlider.value);
+        savePrefs(); applyPrefsToUI();
+      });
+      document.getElementById('btnModeSmart').addEventListener('click', () => {
+        prefs.dandelionMode = 'smart'; savePrefs(); applyPrefsToUI();
+      });
+      document.getElementById('btnModeBoth').addEventListener('click', () => {
+        prefs.dandelionMode = 'both'; savePrefs(); applyPrefsToUI();
+      });
+      document.getElementById('chkMicPaused').addEventListener('change', (e) => {
+        state.micPaused = e.target.checked; updateMicButtonUI(); syncSpeechRecognition();
+      });
+      document.getElementById('chkSpeechEnabled').addEventListener('change', (e) => {
+        prefs.speechEnabled = e.target.checked; savePrefs(); syncSpeechRecognition();
+      });
+      document.getElementById('chkKalimbaFallback').addEventListener('change', (e) => {
+        prefs.kalimbaFallback = e.target.checked; savePrefs();
+      });
+
+      /* Dotykové ovládání obrazovky */
+      const onPointerDown = () => {
+        if (!state.started || state.studioOpen) return;
         ensureAudioContext();
         state.touchActive = true;
-        if (state.scene === 'animals') {
-          triggerAnimal(pickAnimalByFrequency());
-        }
-      });
+        if (state.scene === 'animals') showAnimal(pickRandomAnimal());
+      };
+      canvas.addEventListener('pointerdown', onPointerDown);
+      meadowSvgWrap.addEventListener('pointerdown', onPointerDown);
       window.addEventListener('pointerup', () => { state.touchActive = false; });
       window.addEventListener('pointercancel', () => { state.touchActive = false; });
 
-      /* Responzivní velikost plátna */
-      function resizeCanvas() {
+      function resize() {
         state.width = window.innerWidth;
         state.height = window.innerHeight;
         state.dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1924,39 +2392,53 @@
         canvas.height = Math.floor(state.height * state.dpr);
         ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
       }
-      window.addEventListener('resize', resizeCanvas);
-      resizeCanvas();
+      window.addEventListener('resize', resize);
+      resize();
 
-      /* Hlavní 60fps smyčka */
+      /* Hlavní smyčka */
       function loop(now) {
         const dt = Math.min(0.05, (now - state.lastFrame) / 1000);
         state.lastFrame = now;
         state.time += dt;
 
-        sampleMic();
+        sampleAudioSpectrum();
 
-        // Aktualizace indikátorů v HUDu
-        const muted = isEchoMuted();
-        echoBadge.style.display = muted ? 'inline-block' : 'none';
-        const levelPct = Math.min(100, Math.round(state.micLevel * 180));
-        meterFill.style.width = (muted ? 0 : levelPct) + '%';
+        const b = Math.round(state.blowLevel);
+        const v = Math.round(state.voiceLevel);
+        blowBarFill.style.width = b + '%';
+        voiceBarFill.style.width = v + '%';
+        blowValueLabel.textContent = b + ' %';
+        voiceValueLabel.textContent = v + ' %';
+
+        let label = 'Ticho';
+        let cls = 'detect-chip';
+        if (isEchoMuted()) { label = 'Echo pauza'; cls += ' echo'; }
+        else if (b >= prefs.blowThreshold) { label = 'Vítr'; cls += ' wind'; }
+        else if (v >= prefs.voiceThreshold) { label = 'Hlas'; cls += ' voice'; }
+
+        detectChip.textContent = label;
+        detectChip.className = cls;
+        studioDetectBadge.textContent = 'Detekováno: ' + label;
+        studioDetectBadge.className = cls;
 
         if (state.scene === 'dandelion') {
           updateDandelion(dt);
           drawDandelion();
+          windBadge.textContent = '🍃 Vítr: ' + Math.round(dandelion.windPower * 100) + ' %';
         } else if (state.scene === 'animals') {
           updateAnimals(dt);
-          drawAnimalsScene();
         } else if (state.scene === 'tractor') {
           updateTractor(dt);
-          drawTractorScene();
+          drawTractor();
         }
 
         requestAnimationFrame(loop);
       }
 
       window.onload = function () {
-        resizeCanvas();
+        resize();
+        loadSavedMedia();
+        probeRepoAssets();
         requestAnimationFrame(loop);
       };
     })();
